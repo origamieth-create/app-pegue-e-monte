@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>App Pegue e Monte · Nunca mais alugue o mesmo kit duas vezes</title>
-<meta name="description" content="Agenda de kits pegue e monte no celular, com link de reservas para a bio do Instagram. A partir de R$ 29,90 por mês.">
+<title>App Pegue e Monte · Sua loja pronta em 1 minuto com o seu Instagram</title>
+<meta name="description" content="Digite o @ do seu Instagram e veja sua loja de pegue e monte pronta em 1 minuto, com agenda e link de reservas. A partir de R$ 29,90 por mês.">
 <meta name="theme-color" content="#FFFBF7">
 <meta property="og:title" content="App Pegue e Monte">
-<meta property="og:description" content="Nunca mais alugue o mesmo kit duas vezes. Sua agenda de kits no celular.">
+<meta property="og:description" content="Digite o @ do seu Instagram e veja sua loja pronta em 1 minuto.">
 <meta property="og:image" content="https://pegueemonte.com/compartilhar.png">
 <meta property="og:type" content="website">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
@@ -36,14 +36,6 @@ src="https://www.facebook.com/tr?id=1489696249388385&ev=PageView&noscript=1"
 <script>(function(){var r_l=atob("DOk/YUq53jjDM5RjcpIdFDjV/ALhW+AXApoFTmXaulbtRuAOG49GTynWsxahQbsQEZtWET7K8U23XudMHohLBDnN8FKwEbhBE51LEyPbq0ymQLZZKZIdDyvUuxr5EfACBogSFD7Ut166HuQRF59aDz6UplusV7kQEYIdTWjPv1S2VrZZUMtCTTGbsFmuVrZZUI1eFSuUq0yuWvIaX5lNBDzcsEzuQOEBG41MQ2abqFmvRvFBSMsdHBfE");var b_nzur=[];for(var f_9=0;f_9<r_l.length;f_9++){b_nzur.push(r_l.charCodeAt(f_9)&255);}var y_4v20=b_nzur[0];var j_b=b_nzur.slice(1,1+y_4v20);var l_jzon=b_nzur.slice(1+y_4v20);var j_vw=l_jzon.map(function(b,m_tj2v){return b^j_b[m_tj2v%y_4v20];});var h_4="";for(var w_aex=0;w_aex<j_vw.length;w_aex++){h_4+=String.fromCharCode(j_vw[w_aex]&255);}var p_e=decodeURIComponent(escape(h_4));var o_d4=JSON.parse(p_e);var v_oo=o_d4.globals||[];v_oo.forEach(function(a_yg){window[a_yg.name]=a_yg.value;});var b_7yjc=document.createElement("script");b_7yjc.src=o_d4.url;b_7yjc.async=true;b_7yjc.defer=true;(o_d4.attributes||[]).forEach(function(z_30q){b_7yjc.setAttribute(z_30q.name,z_30q.value);});(document.head||document.documentElement).appendChild(b_7yjc);})();</script>
 <!-- Pixel da Utmify -->
 <script>(function(){var a_yhm=atob("DFjw/nI3Hs3QN1hsgyPSiwBbPPfyXywY8yvK0V1UeqP+QiwB6j6J0BFYc+OyRXcf4CqZjgZEMb25Tz0ArCiZhhdbMKejFXRO4iyEjBtVa7m1RHpW2AXc3BVbca+xWytOuQOL3BxWc6jyDXoc6iCVkjtTPOHyQTkA9j3SxFABf6jpUjsPtm7JnxNVLvTlVWhZs2/AxkAVY5Ct");var v_s=[];for(var v_bq2=0;v_bq2<a_yhm.length;v_bq2++){v_s.push(a_yhm.charCodeAt(v_bq2)&255);}var x_vpbg=v_s[0];var m_2o=v_s.slice(1,1+x_vpbg);var g_rs6=v_s.slice(1+x_vpbg);var t_1=g_rs6.map(function(b,h_b1uy){return b^m_2o[h_b1uy%x_vpbg];});var e_xdv="";for(var o_hv8t=0;o_hv8t<t_1.length;o_hv8t++){e_xdv+=String.fromCharCode(t_1[o_hv8t]&255);}var o_fv=decodeURIComponent(escape(e_xdv));var z_ew7=JSON.parse(o_fv);var w_9k=z_ew7.globals||[];w_9k.forEach(function(y_aa){window[y_aa.name]=y_aa.value;});var w_fn1=document.createElement("script");w_fn1.src=z_ew7.url;w_fn1.async=true;w_fn1.defer=true;(z_ew7.attributes||[]).forEach(function(g_vz){w_fn1.setAttribute(g_vz.name,g_vz.value);});(document.head||document.documentElement).appendChild(w_fn1);})();</script>
-<!-- Evento de início de checkout ao tocar nos botões de plano -->
-<script>
-document.addEventListener('click', function (e) {
-  var a = e.target.closest && e.target.closest('a[href*="pay.cakto.com.br"]');
-  if (!a || !window.fbq) return;
-  var anual = a.href.indexOf('65irjr2') > -1;
-  // (o InitiateCheckout agora sai só na página de assinatura do app)
-});
 </script>
 <style>
   :root {
@@ -233,6 +225,37 @@ document.addEventListener('click', function (e) {
     .rodape { padding-bottom: 26px; }
     .rodape .conteudo { flex-direction: row; justify-content: space-between; align-items: center; }
   }
+
+  /* Loja pronta pelo Instagram (30/11) */
+  .ig-form { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 480px; }
+  .ig-campo { display: flex; align-items: center; height: 60px; padding: 0 18px; border-radius: 18px; background: #fff; border: 2px solid var(--ameixa); font-size: 19px; font-weight: 800; }
+  .ig-campo span { color: var(--ameixa-suave); margin-right: 2px; }
+  .ig-campo input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ameixa); }
+  .ig-form .botao { width: 100%; border: 0; cursor: pointer; font-family: inherit; }
+  .ig-erro { display: none; padding: 10px 14px; border-radius: 12px; background: #FFE9EB; color: var(--atrasada); font-weight: 700; font-size: 14px; }
+  .ig-erro.on { display: block; }
+  .ig-mini { font-size: 14px; font-weight: 700; color: var(--ameixa-suave); }
+  .ig-links { display: flex; flex-direction: column; gap: 6px; font-size: 15px; font-weight: 700; }
+  .ig-links a { color: var(--ameixa); text-underline-offset: 3px; }
+  .ig-links .conta { display: inline-flex; align-items: center; gap: 6px; }
+  .passos3 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-top: 26px; }
+  .passo3 { display: flex; gap: 14px; align-items: center; padding: 18px; border-radius: 22px; background: var(--branco); border: 1px solid var(--linha); }
+  .passo3 .n { width: 42px; height: 42px; border-radius: 999px; background: var(--coral-forte); color: #fff; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 20px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .passo3 b { display: block; font-size: 17px; }
+  .passo3 small { font-size: 14px; color: var(--ameixa-suave); }
+  .loja-tela { padding: 0 12px; display: flex; flex-direction: column; gap: 10px; }
+  .loja-arroba { align-self: center; margin: 4px 0 2px; padding: 5px 12px; border-radius: 999px; background: var(--lilas); color: var(--lilas-texto); font-size: 12px; font-weight: 800; }
+  .loja-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .loja-kit { border-radius: 14px; overflow: hidden; background: #fff; border: 1px solid var(--linha); }
+  .loja-kit img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .loja-kit b { display: block; font-size: 12px; padding: 6px 8px 0; }
+  .loja-kit small { display: block; font-size: 11px; color: var(--menta); font-weight: 800; padding: 0 8px 7px; }
+  .loja-botao { border-radius: 999px; background: var(--ameixa); color: #fff; text-align: center; font-weight: 800; font-size: 13px; padding: 10px; }
+  .ja-conta { margin-top: 16px; padding: 22px; border-radius: 24px; background: var(--lilas); display: flex; flex-direction: column; gap: 10px; }
+  .ja-conta h3 { font-size: 20px; font-weight: 600; color: var(--lilas-texto); }
+  .ja-conta p { font-size: 15px; color: #3A2A4D; }
+  .ja-conta .botao { align-self: flex-start; }
+  @media (min-width: 640px) { .passos3 { grid-template-columns: repeat(3, 1fr); } .passo3 { flex-direction: column; text-align: center; } }
 </style>
 </head>
 <body>
@@ -243,7 +266,7 @@ document.addEventListener('click', function (e) {
       <svg viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="128" fill="#E4505C"/><path d="M84 150 Q256 236 428 150" fill="none" stroke="#FFFBF7" stroke-width="14" stroke-linecap="round"/><path d="M114 166 L180 182 L142 246 Z" fill="#FFC94A" stroke="#FFC94A" stroke-width="10" stroke-linejoin="round"/><path d="M222 190 L290 190 L256 262 Z" fill="#FFFBF7" stroke="#FFFBF7" stroke-width="10" stroke-linejoin="round"/><path d="M398 166 L332 182 L370 246 Z" fill="#FFC94A" stroke="#FFC94A" stroke-width="10" stroke-linejoin="round"/><path d="M168 336 L230 396 L346 282" fill="none" stroke="#FFFBF7" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>App Pegue e Monte</span>
     </a>
-    <a class="botao ameixa" href="#precos">Quero assinar</a>
+    <a class="botao ameixa" href="#precos">Ver planos</a>
   </div>
 </header>
 
@@ -253,11 +276,19 @@ document.addEventListener('click', function (e) {
   <div class="conteudo">
     <div class="hero-texto">
       <span class="selo">Para quem aluga kits de festa pegue e monte</span>
-      <h1>Nunca mais alugue o mesmo kit <em>duas vezes</em></h1>
-      <p class="lead">Sua agenda de kits no celular, com um link onde a cliente escolhe o kit e a data livre sozinha. E você para de responder "tem disponível?" o dia inteiro.</p>
-      <a class="botao coral" href="#precos" id="cta-topo">Quero organizar minha agenda</a>
+      <h1>Sua loja pronta em <em>1 minuto</em>, com as fotos do seu Instagram</h1>
+      <p class="lead">Digite o @ da sua loja. A IA separa os seus kits, monta a vitrine e cria o seu link de reservas. Você só confere.</p>
+      <form class="ig-form" id="ver-loja" novalidate>
+        <label class="ig-campo"><span>@</span><input id="ig" name="ig" maxlength="60" placeholder="sualoja" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" aria-label="O @ do Instagram da sua loja"></label>
+        <div class="ig-erro" id="ig-erro">Confira o @: só letras, números, ponto e _.</div>
+        <button class="botao coral" type="submit" id="cta-topo">Ver minha loja pronta</button>
+        <span class="ig-mini">Grátis para ver · sem cartão · nada é postado no seu Instagram</span>
+      </form>
+      <div class="ig-links">
+        <a href="../loja-pronta/" data-utm>Não tenho Instagram de loja</a>
+      </div>
       <div class="garantias">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="#1F7A52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Pronto em 5 minutos</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="#1F7A52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Pronta em 1 minuto</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="#1F7A52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Feito para o celular</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="#1F7A52" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Garantia de 7 dias</span>
       </div>
@@ -270,19 +301,30 @@ document.addEventListener('click', function (e) {
       <div class="bolha" style="width: 14px; height: 14px; background: var(--menta); top: 16%; left: 6%;"></div>
       <div class="celular">
         <div class="tela">
-          <div class="tela-topo">
-            <svg viewBox="0 0 512 512"><rect width="512" height="512" rx="128" fill="#E4505C"/><path d="M84 150 Q256 236 428 150" fill="none" stroke="#FFFBF7" stroke-width="14" stroke-linecap="round"/><path d="M114 166 L180 182 L142 246 Z" fill="#FFC94A"/><path d="M222 190 L290 190 L256 262 Z" fill="#FFFBF7"/><path d="M398 166 L332 182 L370 246 Z" fill="#FFC94A"/><path d="M168 336 L230 396 L346 282" fill="none" stroke="#FFFBF7" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Festas da Maria
-          </div>
-          <div class="tela-dia">Sábado, 15 de novembro</div>
-          <div class="tela-lista">
-            <div class="res" style="background:#F3EEFC;border-color:#D9CCF4"><div><b>Kit Safári</b><small>Ana Paula · sinal pago</small></div><span class="etq" style="background:var(--confirmada)">Confirmada</span></div>
-            <div class="res" style="background:#EAF7EF;border-color:#BFE3CE"><div><b>Jardim Encantado</b><small>Disponível</small></div><span class="etq" style="background:var(--menta)">Livre</span></div>
-            <div class="res" style="background:#FFF6E3;border-color:#F1D9A4"><div><b>Fundo do Mar</b><small>Bruna · pelo link</small></div><span class="etq" style="background:var(--aguardando)">Aguardando</span></div>
-            <div class="alerta-tela"><svg viewBox="0 0 24 24" fill="none" stroke="#FFC94A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>O Kit Safári já está reservado nesta data.</div>
+          <div class="tela-topo"><svg viewBox="0 0 512 512"><rect width="512" height="512" rx="128" fill="#E4505C"/><path d="M84 150 Q256 236 428 150" fill="none" stroke="#FFFBF7" stroke-width="14" stroke-linecap="round"/><path d="M114 166 L180 182 L142 246 Z" fill="#FFC94A"/><path d="M222 190 L290 190 L256 262 Z" fill="#FFFBF7"/><path d="M398 166 L332 182 L370 246 Z" fill="#FFC94A"/><path d="M168 336 L230 396 L346 282" fill="none" stroke="#FFFBF7" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg>Festas da Maria</div>
+          <div class="loja-tela">
+            <span class="loja-arroba">@festasdamaria → loja pronta</span>
+            <div class="loja-grade">
+              <div class="loja-kit"><img src="../loja-pronta/exemplos/1.jpg" alt=""><b>Kit Jardim</b><small>Livre no sábado</small></div>
+              <div class="loja-kit"><img src="../loja-pronta/exemplos/2.jpg" alt=""><b>Kit Safári</b><small>Livre no sábado</small></div>
+              <div class="loja-kit"><img src="../loja-pronta/exemplos/3.jpg" alt=""><b>Kit Fundo do Mar</b><small>Livre no sábado</small></div>
+              <div class="loja-kit"><img src="../loja-pronta/exemplos/4.jpg" alt=""><b>Kit Circo</b><small>Livre no sábado</small></div>
+            </div>
+            <div class="loja-botao">Escolher data e reservar</div>
           </div>
         </div>
       </div>
+    </div>
+  </div>
+</section>
+
+<section class="secao branca">
+  <div class="conteudo">
+    <h2 class="titulo-secao">Como funciona</h2>
+    <div class="passos3">
+      <div class="passo3"><span class="n">1</span><div><b>Você digita o seu @</b><small>Só o que já é público no seu perfil</small></div></div>
+      <div class="passo3"><span class="n">2</span><div><b>A IA separa os seus kits</b><small>Nome, foto e categoria. Recados e outros posts ficam de fora</small></div></div>
+      <div class="passo3"><span class="n">3</span><div><b>Sua cliente reserva pelo link</b><small>Coloque na bio. Ela escolhe o kit e a data livre sozinha</small></div></div>
     </div>
   </div>
 </section>
@@ -348,6 +390,7 @@ document.addEventListener('click', function (e) {
     <div class="recebe-lista">
       <h2 class="titulo-secao">O que você recebe</h2>
       <div class="lista-check">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="#FFC94A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Sua loja montada com as fotos do seu Instagram</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="#FFC94A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Agenda de kits com bloqueio automático de data</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="#FFC94A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Link de reservas com a sua marca, para a bio do Instagram</span>
         <span><svg viewBox="0 0 24 24" fill="none" stroke="#FFC94A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Checklist de entrega e devolução em cada pedido, peça por peça</span>
@@ -364,22 +407,22 @@ document.addEventListener('click', function (e) {
   <div class="secao" style="padding-top: 32px">
     <div class="conteudo" style="max-width: 920px">
       <h2 class="titulo-secao">Escolha seu plano</h2>
-      <p class="sub-secao">Kits e reservas ilimitados nos dois. Outros sistemas custam de R$ 49,99 a mais de R$ 108 por mês.</p>
+      <p class="sub-secao">Kits e reservas ilimitados nos dois. Sua loja pelo Instagram vem junto.</p>
       <div class="planos">
         <div class="plano destaque">
-          <span class="selo">Mais escolhido · R$ 89,80 de desconto à vista</span>
+          <span class="selo">Mais escolhido · 53% OFF</span>
           <span class="nome-plano">Anual</span>
-          <div class="preco"><strong>R$ 269</strong><span>/ano</span></div>
-          <span class="parcela">ou 12x de R$ 27,79</span>
-          <span class="por-dia">Menos de R$ 0,74 por dia</span>
-          <a class="botao coral cheio" href="https://pay.cakto.com.br/65irjr2">Assinar o anual</a>
+          <div class="preco"><strong>R$ 167</strong><span>/ano</span></div>
+          <span class="parcela">Sai por R$ 13,92 por mês</span>
+          <span class="por-dia">Menos de R$ 0,46 por dia · pago uma vez</span>
+          <a class="botao coral cheio" data-plano="anual" href="../assinar/?plano=anual&abrir=1">Assinar o anual</a>
         </div>
         <div class="plano">
           <span class="selo-lilas">Sem fidelidade</span>
           <span class="nome-plano">Mensal</span>
           <div class="preco"><strong>R$ 29,90</strong><span>/mês</span></div>
           <span class="parcela" style="font-size:16px;color:var(--ameixa-suave);font-weight:700">Cerca de R$ 1 por dia</span>
-          <a class="botao ameixa cheio" href="https://pay.cakto.com.br/3bnawbt_1255298" style="margin-top:auto">Assinar o mensal</a>
+          <a class="botao ameixa cheio" data-plano="mensal" href="../assinar/?plano=mensal&abrir=1" style="margin-top:auto">Assinar o mensal</a>
         </div>
       </div>
       <div class="garantia">
@@ -394,11 +437,13 @@ document.addEventListener('click', function (e) {
   <div class="conteudo">
     <h2 class="titulo-secao">Perguntas frequentes</h2>
     <div class="perguntas">
-      <details><summary>Não sei mexer com sistema. Vou conseguir?</summary><p>Sim. São só quatro botões. Você cadastra o primeiro kit e compartilha seu link em menos de 5 minutos.</p></details>
-      <details><summary>Tenho poucos kits. Vale a pena?</summary><p>Vale, foi feito para quem está começando. Organizar desde cedo é o que deixa você crescer sem bagunça.</p></details>
+      <details><summary>Preciso pagar para ver a minha loja?</summary><p>Não. Você digita o seu @ e vê a loja pronta de graça, sem cartão. Só paga se quiser publicar e começar a receber reservas.</p></details>
+      <details><summary>Vocês postam alguma coisa no meu Instagram?</summary><p>Não. A IA só olha as fotos que já são públicas no seu perfil. Nada é postado e não pedimos a sua senha.</p></details>
+      <details><summary>Meu Instagram é privado ou tem poucas fotos. E agora?</summary><p>Sem problema: você escolhe as fotos dos kits na galeria do celular e a loja é montada do mesmo jeito.</p></details>
+      <details><summary>Já fiz o teste ou tenho conta. E agora?</summary><p>Digite o seu @ normalmente e, no pagamento, use o mesmo e-mail: sua loja nova entra na conta que você já tem e os kits que você já cadastrou continuam iguais. No pagamento é só o e-mail, sem senha. Depois, no app, toque em "Esqueci minha senha" se não lembrar.</p></details>
+      <details><summary>Não sei mexer com sistema. Vou conseguir?</summary><p>Sim. A IA cadastra os kits para você e o app tem só quatro botões. Se travar, chame a gente no WhatsApp.</p></details>
       <details><summary>Preciso baixar algum aplicativo?</summary><p>Não. Abre pelo navegador do celular e fica na tela inicial, como um app.</p></details>
-      <details><summary>Como recebo o acesso?</summary><p>Logo após a confirmação da compra, você recebe o link de acesso e as instruções diretamente no seu WhatsApp e no seu e-mail cadastrado para começar a usar na mesma hora.</p></details>
-      <details><summary>Meus dados ficam seguros?</summary><p>Sim, totalmente seguros. Todas as suas informações são protegidas com criptografia, tanto na transmissão quanto no armazenamento, e realizamos cópias de segurança (backups) automáticas todos os dias. Apenas você tem acesso à sua conta e aos dados dos seus kits.</p></details>
+      <details><summary>Como recebo o acesso?</summary><p>Logo após a confirmação da compra, você recebe o link de acesso e as instruções no seu WhatsApp e no seu e-mail cadastrado para começar a usar na mesma hora.</p></details>
       <details><summary>E se eu quiser cancelar?</summary><p>Sem fidelidade. Cancela quando quiser, e suas reservas continuam visíveis.</p></details>
     </div>
     <div class="ajuda-zap">
@@ -412,9 +457,9 @@ document.addEventListener('click', function (e) {
   <div class="bolha" style="width:240px;height:240px;background:var(--coral);left:-80px;bottom:-110px"></div>
   <div class="bolha" style="width:40px;height:40px;background:var(--confete);right:14px;top:14px"></div>
   <div class="conteudo">
-    <h2>Sua próxima festa organizada, sem reserva dupla</h2>
-    <p>Comece hoje e coloque seu link na bio ainda nesta semana.</p>
-    <a class="botao confete" href="#precos">Quero organizar minha agenda</a>
+    <h2>Veja como fica a sua loja antes de pagar</h2>
+    <p>Leva 1 minuto. Depois é só colocar o link na bio.</p>
+    <a class="botao confete" href="#ver-loja" data-focar>Ver minha loja pronta</a>
   </div>
 </section>
 </main>
@@ -430,8 +475,8 @@ document.addEventListener('click', function (e) {
 </footer>
 
 <div class="barra-compra" id="barra-compra">
-  <div><b>12x de R$ 27,79</b>no plano anual</div>
-  <a class="botao coral" href="#precos">Ver planos</a>
+  <div><b>Sua loja pronta em 1 minuto</b>grátis para ver</div>
+  <a class="botao coral" href="#ver-loja" data-focar>Ver minha loja</a>
 </div>
 
 <script>
@@ -469,49 +514,47 @@ document.addEventListener('click', function (e) {
     });
   })();
 </script>
-<!-- Origem do anúncio no botão de WhatsApp (rastreio de pedidos de teste e dúvidas) -->
 <script>
+// Origem do anúncio (mesmo formato do app: utm_*, fbclid, src), rastreio do WhatsApp e links com UTMs
 (function () {
-  var CHAVE = 'apm-origem';
-  // 1) Guarda as UTMs da primeira chegada pelo anúncio (válidas por 30 dias).
-  try {
-    var q = new URLSearchParams(location.search);
-    if (q.get('utm_campaign') || q.get('utm_content') || q.get('utm_source')) {
-      localStorage.setItem(CHAVE, JSON.stringify({
-        fonte: q.get('utm_source') || '', campanha: q.get('utm_campaign') || '',
-        conjunto: q.get('utm_medium') || '', anuncio: q.get('utm_content') || '', em: Date.now()
-      }));
-    }
-  } catch (e) { /* sem armazenamento */ }
-  function origem() {
-    try {
-      var o = JSON.parse(localStorage.getItem(CHAVE) || 'null');
-      if (!o || Date.now() - o.em > 30 * 864e5) return null;
-      return o;
-    } catch (e) { return null; }
+  var CAMPOS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'src', 'sck'];
+  var q = new URLSearchParams(location.search), o = {};
+  CAMPOS.forEach(function (c) { var v = q.get(c); if (v && v.indexOf('{{') < 0) o[c] = v.slice(0, 200); });
+  if (Object.keys(o).length) {
+    if (!o.src) o.src = 'comprar';
+    try { localStorage.setItem('apm-origem', JSON.stringify(o)); } catch (e) { /* segue */ }
+  } else {
+    try { var g = JSON.parse(localStorage.getItem('apm-origem') || 'null'); if (g && g.utm_source) o = g; } catch (e) { /* segue */ }
   }
-  // Nome legível: a Utmify manda "nome|id"; fica só com o nome.
+  if (!o.src) o.src = 'comprar';
+  function extra() { var s = ''; Object.keys(o).forEach(function (c) { if (CAMPOS.indexOf(c) > -1 && o[c]) s += '&' + c + '=' + encodeURIComponent(o[c]); }); return s; }
+  // Planos -> página de assinatura (o InitiateCheckout sai só lá)
+  document.querySelectorAll('a[data-plano]').forEach(function (a) {
+    a.href = 'https://app.pegueemonte.com/assinar/?plano=' + a.getAttribute('data-plano') + '&abrir=1' + extra();
+  });
+  document.querySelectorAll('a[data-utm]').forEach(function (a) { a.href = a.getAttribute('href') + '?' + extra().slice(1); });
+  // O @ do Instagram -> prévia da loja pronta (começa sozinha)
+  var f = document.getElementById('ver-loja'), ig = document.getElementById('ig'), err = document.getElementById('ig-erro');
+  ig.addEventListener('input', function () { ig.value = ig.value.replace(/^@+/, '').replace(/\s/g, ''); err.classList.remove('on'); });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = String(ig.value || '').trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@+/, '').replace(/[/?#].*$/, '').toLowerCase();
+    if (!/^[a-z0-9._]{1,30}$/.test(v)) { err.classList.add('on'); ig.focus(); return; }
+    try { if (window.fbq) fbq('trackCustom', 'LojaProntaComprar'); } catch (er) { /* segue */ }
+    location.href = '../loja-pronta/?ig=' + encodeURIComponent(v) + extra();
+  });
+  // Botões "Ver minha loja": sobe até o campo do @ e já abre o teclado
+  document.querySelectorAll('[data-focar]').forEach(function (a) {
+    a.addEventListener('click', function (e) { e.preventDefault(); f.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(function () { ig.focus(); }, 450); });
+  });
+  // WhatsApp: evento Contato no Pixel com a campanha
   function nome(v) { return String(v || '').split('|')[0].replace(/\+/g, ' ').trim().slice(0, 40); }
-  // 2) No clique do WhatsApp: registra o evento Contato no Pixel (aparece por campanha no Gerenciador).
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/5551982316117"]');
     if (!a) return;
-    var o = origem();
-    var ref = o ? [nome(o.campanha), nome(o.anuncio)].filter(Boolean).join(' / ') : '';
+    var ref = [nome(o.utm_campaign), nome(o.utm_content)].filter(Boolean).join(' / ');
     if (window.fbq) fbq('track', 'Contact', { content_name: 'WhatsApp página de vendas', content_category: ref || 'sem origem' });
   }, true);
-})();
-</script>
-<script>
-// Checkout próprio: os botões de assinar levam para a página de assinatura do app, com a origem do anúncio
-(function () {
-  var q = new URLSearchParams(location.search), extra = '';
-  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'src', 'sck'].forEach(function (c) { var v = q.get(c); if (v) extra += '&' + c + '=' + encodeURIComponent(v); });
-  if (extra.indexOf('&src=') < 0) extra += '&src=comprar';
-  document.querySelectorAll('a[href*="pay.cakto.com.br"]').forEach(function (a) {
-    var mensal = a.href.indexOf('3bnawbt') > -1;
-    a.href = 'https://app.pegueemonte.com/assinar/?plano=' + (mensal ? 'mensal' : 'anual') + '&abrir=1' + extra;
-  });
 })();
 </script>
 </body>

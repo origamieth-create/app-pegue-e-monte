@@ -3,7 +3,7 @@
 // Abas: Hoje, Agenda, Kits, Mais
 // =====================================================================
 import * as dados from './dados.js?v=20261126a';
-import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261130a';
+import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261130e';
 import { PERMITIR_CADASTRO, EMAIL_SUPORTE, WHATSAPP_SUPORTE, LINK_MENSAL, LINK_ANUAL, LINK_ANUAL_PROMO, DEMO_SITE, LINK_PLANOS, SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261121e';
 
 const { hojeISO, somaDias, cruza } = dados;
@@ -463,7 +463,25 @@ async function carregarTudo() {
   [estado.previaSit, estado.lancIg] = estado.suporte || DEMO_SITE ? [null, false]
     : await Promise.all([dados.previaSituacao().catch(() => null), dados.lancamentoIgMostrar().catch(() => false)]);
   if (!estado.suporte && !DEMO_SITE) carregarCheckout();
+  // Loja montada pelo @ na página de vendas por quem já tinha conta: guarda para juntar à loja dela
+  estado.previaGuardada = null;
+  if (!estado.suporte && !DEMO_SITE) { try { const g = JSON.parse(localStorage.getItem('apm-previa') || 'null'); if (g && g.id && g.t) estado.previaGuardada = g; } catch (e) { /* segue */ } }
   montarApp();
+}
+// Junta a loja pronta (feita pelo @, sem saber que já tinha conta) à loja que já existe. Os kits que ela já tem não mudam.
+async function juntarPreviaGuardada() {
+  const g = estado.previaGuardada; estado.previaGuardada = null;
+  if (!g || !podeEditar()) return false;
+  let pv = null; try { pv = await dados.previaMinha(g.id, g.t); } catch (e) { pv = null; }
+  if (!pv || !(pv.kits || []).length) { if (pv === null) { try { localStorage.removeItem('apm-previa'); } catch (e) { /* segue */ } } return false; }
+  try {
+    const imp = await dados.previaImportar(g.id, g.t, true);
+    try { localStorage.removeItem('apm-previa'); } catch (e) { /* segue */ }
+    await carregarTudo();
+    aviso(imp && imp.kits ? `${plural(imp.kits, 'kit da sua loja pronta entrou', 'kits da sua loja pronta entraram')} na sua conta!` : 'Os kits da sua loja pronta já estavam na sua conta.');
+    if (imp && imp.kits) setTimeout(() => irPara('kits'), 200);
+    return true;
+  } catch (e) { aviso(e.message || 'Não conseguimos juntar sua loja pronta agora. Tente abrir o app de novo.'); return false; }
 }
 
 async function recarregar() {
@@ -1126,8 +1144,15 @@ function telaLogin(modo) {
         ${WHATSAPP_SUPORTE ? `<a class="btn verde mini" href="${esc(linkZap(WHATSAPP_SUPORTE, 'Oi! Preciso de ajuda para entrar no App Pegue e Monte.'))}" target="_blank" rel="noopener">${ICONE.zap} WhatsApp</a>` : ''}
       </div>
     </form></div>`;
-  $$('[data-modo]').forEach((b) => (b.onclick = () => telaLogin(b.dataset.modo)));
   const form = $('form');
+  // Vindo do pagamento (?email=): e-mail já preenchido e dica para criar a senha
+  const emailDaCompra = new URLSearchParams(location.search).get('email') || '';
+  if (emailDaCompra && /@/.test(emailDaCompra)) {
+    form.email.value = emailDaCompra;
+    const dica = { criar: '<b>Pagamento feito!</b> Agora crie uma senha para entrar no app. Já tinha conta com este e-mail? A gente te leva para entrar.', entrar: 'Não lembra a senha? Toque em <b>Esqueci minha senha</b> que mandamos um link no seu e-mail.' }[modo];
+    if (dica) { const d = document.createElement('p'); d.className = 'pequeno centro'; d.style.margin = '0'; d.innerHTML = dica; form.querySelector('.erro').before(d); }
+  }
+  $$('[data-modo]').forEach((b) => (b.onclick = () => { const v = form.email.value; telaLogin(b.dataset.modo); if (v) $('form').email.value = v; }));
   if (modo === 'criar') ligarSugestaoEmail(form.email);
   form.onsubmit = async (e) => {
     e.preventDefault();
@@ -1161,6 +1186,13 @@ function telaLogin(modo) {
       }
       await carregarTudo();
     } catch (err) {
+      // Criando senha com um e-mail que já tem conta (teste antigo, por exemplo): vai para entrar, com o e-mail já preenchido
+      if (modo === 'criar' && /registered|already|cadastrad|existe|já tem conta/i.test(err.message || '')) {
+        telaLogin('entrar');
+        const f2 = $('form'); f2.email.value = email;
+        const cx = $('#erro-login'); cx.innerHTML = 'Este e-mail já tem conta no app. Digite a sua senha ou toque em <b>Esqueci minha senha</b> para criar uma nova.'; cx.classList.remove('oculto');
+        return;
+      }
       caixaErro.textContent = err.message;
       caixaErro.classList.remove('oculto');
     } finally {
@@ -1588,6 +1620,8 @@ function montarApp() {
   if (estado.suporte) return; // no modo suporte não aparece nenhum aviso da dona
   if (estado.mostrarAssistente) { estado.mostrarAssistente = false; setTimeout(() => assistenteAgenda(() => { if (estado.precosDepois) { estado.precosDepois = false; setTimeout(painelPrecosRapidos, 450); } else if (!estado.kits.length) montarLojaGuiado(); if (completaAndando()) acompanharCompleta(); }), 400); return; }
   if (completaAndando() && podeEditar()) { setTimeout(() => { if (!mostrarLojaCompleta()) acompanharCompleta(); }, 500); return; }
+  if (estado.previaGuardada && podeEditar()) { setTimeout(juntarPreviaGuardada, 400); return; }
+  if (new URLSearchParams(location.search).get('instagram') === '1' && podeTrazerIg()) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => telaPuxarInstagram(), 400); return; }
   if (estado.lancIg && podeEditar() && (new URLSearchParams(location.search).get('instagram') === '1' || !(() => { try { return localStorage.getItem(`apm-lanc-ig-${estado.negocio.id}`); } catch (e) { return '1'; } })())) { setTimeout(mostrarLancamentoIg, 600); return; }
   if (!estado.kits.length && podeEditar() && !DEMO_SITE && !(() => { try { return sessionStorage.getItem('apm-guia-sessao'); } catch (e) { return '1'; } })()) { setTimeout(montarLojaGuiado, 500); return; }
   setTimeout(mostrarNovidades, 600);
@@ -2357,9 +2391,15 @@ function abaAgenda(tela) {
 // ---------------------------------------------------------------------
 // Loja puxada do Instagram: kits com cadeado (teste grátis) e loja completa (assinou)
 // ---------------------------------------------------------------------
+// Loja que ainda não veio do Instagram (conta antiga ou cadastro sem o @): pode trazer os kits pelo @ a qualquer momento
+function podeTrazerIg() { return !!(estado.negocio && podeEditar() && !estado.suporte && !DEMO_SITE && (estado.lancIg || !estado.previaSit)); }
 function travadosVisiveis() { const x = estado.previaSit; return x && !x.pago && x.bloqueados > 0 ? x : null; }
 function completaAndando() { const x = estado.previaSit; return x && x.pago && x.completa && x.completa.fase && x.completa.fase !== 'pronta' ? x.completa : null; }
 function blocoTravados() {
+  if (podeTrazerIg() && !estado.lancIg && estado.kits.length) return `<section class="cartao trava-aviso ig-card">
+      <div class="trava-t"><i class="pic pic-insta"></i>Traga seus kits do Instagram</div>
+      <p class="pequeno">Digite o seu @ e a IA cria os kits que ainda não estão na loja, com nome, foto e categoria. Os kits que você já tem continuam iguais.</p>
+      <button class="btn principal cheio" data-montar-ig>Montar com meu Instagram</button></section>`;
   if (estado.lancIg && podeEditar()) return `<section class="cartao trava-aviso ig-card">
       <div class="trava-t"><i class="pic pic-insta"></i>Monte sua loja com o seu Instagram</div>
       <p class="pequeno">Digite o seu @ e a IA cria os kits com nome, foto e categoria em cerca de 1 minuto. Os kits que você já tem continuam iguais.</p>
@@ -2668,7 +2708,7 @@ function montarLojaGuiado() {
     <h2 class="guia-titulo">${temKits ? 'Vamos colocar mais kits na sua loja' : 'Agora vamos montar sua loja'}</h2>
     <p class="guia-sub">A IA cadastra seus kits com as suas fotos. Escolha onde estão as fotos:</p>
     ${opcaoGuia('fotos', 'camera', 'Fotos dos kits no celular', 'tire agora ou escolha da galeria', true)}
-    ${opcaoGuia('insta', 'insta', 'No meu Instagram', 'a gente te ensina a tirar print dos posts')}
+    ${podeTrazerIg() ? opcaoGuia('insta', 'insta', 'No meu Instagram', 'digite o seu @ e a IA busca os kits') : opcaoGuia('insta', 'insta', 'No meu Instagram', 'a gente te ensina a tirar print dos posts')}
     ${opcaoGuia('outros', 'conversa', 'No WhatsApp ou num PDF', 'catálogo, prints, arquivo ou a conversa')}
     ${opcaoGuia('manual', 'lapis', 'Prefiro cadastrar sozinha', 'preencho nome, foto e preço do kit')}
     <p class="pequeno centro" style="margin:0">Em qualquer opção, a gente mostra o passo a passo.</p>
@@ -2677,7 +2717,7 @@ function montarLojaGuiado() {
     $$('[data-g]', p).forEach((b) => (b.onclick = () => {
       const v = b.dataset.g;
       if (v === 'fotos') guiaFotoKit();
-      else if (v === 'insta') guiaInstagram();
+      else if (v === 'insta') { if (podeTrazerIg()) { fecharPainel(); setTimeout(() => telaPuxarInstagram(), 120); } else guiaInstagram(); }
       else if (v === 'outros') { fecharPainel(); irPara('kits'); setTimeout(iaEnviar, 300); }
       else if (v === 'manual') { fecharPainel(); irPara('kits'); setTimeout(() => formKit(null), 300); }
       else fecharPainel();

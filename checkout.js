@@ -259,7 +259,13 @@ export async function abrirCheckout(op = {}) {
     nome: op.nome || '', telefone: op.telefone || '', cpf: '',
     temCliente: !!op.temCliente,
     logado: !!sessao,
-    passo: sessao || op.contexto !== 'venda' ? 'plano' : 'conta',
+    // venda: se o e-mail já veio preenchido (loja pronta), vai direto para o plano
+    // loja pronta (soEmail): só o e-mail, sem senha; se o e-mail já veio preenchido, vai direto para o plano.
+    // Quizzes e Comprar: continuam criando a conta com senha no 1º passo.
+    passo: sessao || op.contexto !== 'venda' ? 'plano'
+      : !op.soEmail ? 'conta'
+      : /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(op.email || '') ? 'plano' : 'email',
+    soEmail: !!op.soEmail && !sessao,
     erro: '', pagamento: null,
   };
   // link dos e-mails com o cupom PRIMEIRA: o desconto já entra (o servidor confere se a pessoa nunca assinou)
@@ -307,6 +313,7 @@ export async function abrirCheckout(op = {}) {
   function desenhar() {
     if (fechado) return;
     if (st.passo === 'conta') desenharConta();
+    else if (st.passo === 'email') desenharSoEmail();
     else if (st.passo === 'entrar') desenharEntrar();
     else if (st.passo === 'plano') desenharPlano();
     else if (st.passo === 'pix') desenharPix();
@@ -314,6 +321,7 @@ export async function abrirCheckout(op = {}) {
     else if (st.passo === 'dg_mensal' || st.passo === 'dg_15') desenharOferta();
     else if (st.passo === 'upsell') desenharUpsell();
     else if (st.passo === 'troca') desenharTroca();
+    else if (st.passo === 'jaAssina') desenharJaAssina();
     else desenharAcesso();
     const x = caixa.querySelector('[data-fechar]');
     if (x) x.onclick = fechar;
@@ -354,6 +362,25 @@ export async function abrirCheckout(op = {}) {
       }
     };
   }
+  // 1b. Só o e-mail (vindo da loja pronta): Paga antes; depois entra no app ou cria a senha pelo "Esqueci minha senha".
+  // Se o e-mail já tiver conta (teste antigo), a assinatura vai para essa conta pelo e-mail.
+  function desenharSoEmail() {
+    caixa.innerHTML = `${cabeca(0)}
+      <h2>Qual é o seu e-mail?</h2>
+      <p class="ck-sub">É por ele que você entra no app. Já usou o app antes? Use o mesmo e-mail.</p>
+      ${erroHtml()}
+      <form class="ck-form" novalidate style="display:flex;flex-direction:column;gap:12px">
+        <label>E-mail<input name="email" type="email" inputmode="email" autocomplete="email" value="${esc(st.email)}" required${op.preenchido && st.email ? ' class="ck-pre"' : ''}>${op.preenchido && st.email ? '<span class="ck-pre-ok">Já preenchido com o que você digitou</span>' : ''}</label>
+        <button class="ck-btn" type="submit">Continuar</button>
+      </form>${seg}`;
+    const f = caixa.querySelector('form');
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      st.email = f.email.value.trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(st.email)) return mostrarErro('Digite um e-mail válido.');
+      st.logado = false; st.erro = ''; st.passo = 'plano'; desenhar();
+    };
+  }
   function desenharEntrar() {
     caixa.innerHTML = `${cabeca(0)}
       <h2>Entre na sua conta</h2>
@@ -380,7 +407,13 @@ export async function abrirCheckout(op = {}) {
       try {
         st.email = f.email.value.trim().toLowerCase();
         await dados.entrar(st.email, f.senha.value);
-        st.logado = true; st.erro = ''; st.passo = 'plano'; desenhar();
+        st.logado = true; st.erro = '';
+        // Conta antiga que já é assinante: não cobra de novo, só leva para o app (a loja nova entra lá)
+        if (st.contexto === 'venda') {
+          const a = await dados.minhaAssinatura().catch(() => null);
+          if (a && (a.cortesia || a.status === 'ativa') && a.liberado) { st.passo = 'jaAssina'; desenhar(); return; }
+        }
+        st.passo = 'plano'; desenhar();
       } catch (err) { b.disabled = false; b.textContent = 'Entrar e continuar'; mostrarErro('E-mail ou senha incorretos.'); }
     };
   }
@@ -405,7 +438,8 @@ export async function abrirCheckout(op = {}) {
         ${temCartao ? `<button class="ck-fo ${st.metodo === 'cartao' ? 'sel' : ''}" data-metodo="cartao"><b><i class="pic pic-cartao"></i> Cartão</b><small>${st.plano === 'anual' ? 'até 12x' : OFERTAS[st.oferta] ? '1º mês' : 'cobrança automática'}</small></button>` : ''}
       </div>
       ${pedeCpf ? `<label>CPF (para a nota do pagamento)<input name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(st.cpf)}" maxlength="14"></label>` : ''}
-      ${pedeCpf && !so(st.telefone) && st.contexto !== 'venda' ? `<label>WhatsApp<input name="telefone" type="tel" inputmode="tel" placeholder="(11) 98765-4321" value="${esc(st.telefone)}"></label>` : ''}
+      ${pedeCpf && st.soEmail && st.nome.length < 2 ? `<label>Nome completo<input name="nome" autocomplete="name" value="${esc(st.nome)}" maxlength="120"></label>` : ''}
+      ${pedeCpf && !so(st.telefone) && (st.contexto !== 'venda' || st.soEmail) ? `<label>WhatsApp<input name="telefone" type="tel" inputmode="tel" placeholder="(11) 98765-4321" value="${esc(st.telefone)}"></label>` : ''}
       ${erroHtml()}
       <div class="ck-tot"><span>Total</span><span>${reais(precoBase())}</span></div>
       <button class="ck-btn" data-seguir>${st.metodo === 'pix' ? `Gerar Pix de ${reais(precoBase())}` : 'Continuar para o cartão'}</button>${seg}`;
@@ -416,7 +450,8 @@ export async function abrirCheckout(op = {}) {
     caixa.querySelector('[data-seguir]').onclick = async (e) => {
       guardarCampos();
       if (pedeCpf && !cpfValido(so(st.cpf))) return mostrarErro('Digite um CPF válido.');
-      if (pedeCpf && so(st.telefone).length < 10 && st.contexto !== 'venda') return mostrarErro('Digite o WhatsApp com DDD.');
+      if (pedeCpf && st.soEmail && st.nome.length < 2) return mostrarErro('Digite seu nome completo.');
+      if (pedeCpf && so(st.telefone).length < 10 && (st.contexto !== 'venda' || st.soEmail)) return mostrarErro('Digite o WhatsApp com DDD.');
       st.erro = '';
       if (st.metodo === 'cartao') { st.passo = 'cartao'; desenhar(); return; }
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Gerando o Pix…';
@@ -430,6 +465,7 @@ export async function abrirCheckout(op = {}) {
   function guardarCampos() {
     const c = caixa.querySelector('input[name=cpf]'); if (c) st.cpf = c.value;
     const t = caixa.querySelector('input[name=telefone]'); if (t && st.passo === 'plano') st.telefone = t.value;
+    const n = caixa.querySelector('input[name=nome]'); if (n && st.passo === 'plano') st.nome = n.value.trim();
   }
 
   // 3a. Pix na tela
@@ -790,13 +826,20 @@ export async function abrirCheckout(op = {}) {
       ${st.aviso ? `<p class="ck-up-aviso">${esc(st.aviso)}</p>` : ''}
       ${noApp ? '<button class="ck-btn" data-fim>Continuar usando o app</button>'
         : `<a class="ck-btn" style="text-align:center;text-decoration:none" href="${esc(linkDoApp())}">Abrir meu app</a>
-           ${st.logado ? '' : `<p class="ck-seg">Entre no app com <b>${esc(st.email)}</b> e a senha que você criou.</p>`}`}`;
+           ${st.logado ? '' : !st.soEmail ? `<p class="ck-seg">Entre no app com <b>${esc(st.email)}</b> e a senha que você criou.</p>` : `<p class="ck-seg" style="line-height:1.45">Toque em <b>Abrir meu app</b> e crie sua senha com <b>${esc(st.email)}</b>. Se você já tinha conta com este e-mail, é só entrar (ou tocar em <b>Esqueci minha senha</b>).</p>`}`}`;
     const b = caixa.querySelector('[data-fim]');
     if (b) b.onclick = fechar;
   }
+  function desenharJaAssina() {
+    caixa.innerHTML = `${cabeca(2)}
+      <div class="ck-ok">✓</div>
+      <h2 class="ck-centro">Você já é assinante!</h2>
+      <p class="ck-sub ck-centro" style="margin-top:-6px">Não precisa pagar de novo. Abra o app: os kits da sua loja nova entram na sua conta.</p>
+      <a class="ck-btn" style="text-align:center;text-decoration:none" href="${esc(linkDoApp())}">Abrir meu app</a>`;
+  }
   function linkDoApp() {
     const base = op.appUrl || new URL('./', import.meta.url).href;
-    return st.logado ? base : base + '?email=' + encodeURIComponent(st.email);
+    return st.logado ? base : base + (st.soEmail ? '?bemvinda=1&email=' : '?email=') + encodeURIComponent(st.email);
   }
   function mostrarErro(msg) {
     st.erro = msg;

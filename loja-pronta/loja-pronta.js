@@ -286,6 +286,7 @@ async function telaPublicar(p) {
       <label class="rot" for="zap">WhatsApp da loja</label>
       <input class="ent" id="zap" type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 99999-0000" maxlength="20" value="${esc(v.whatsapp ? formatarZap(v.whatsapp) : '')}">
       <div class="erro oculto" id="err"></div>
+      <div class="mini" style="margin:0 0 4px;text-align:left">Já usou o app antes com este e-mail? Sem problema: sua loja entra na conta que você já tem.</div>
       <button class="btn r" type="submit">Continuar para o pagamento</button>
     </form>
     <div class="gar"><img src="../icones/escudo-vermelho.png" alt="">7 dias de garantia: não gostou, devolvemos</div>`;
@@ -298,8 +299,8 @@ async function telaPublicar(p) {
       await chamar({ acao: 'publicar', id: p.id, token: p.t, email, whatsapp: zap });
       try { localStorage.setItem('apm-previa-email', email); if (zap) localStorage.setItem('apm-previa-zap', zap); } catch (e) { /* segue */ }
       // origem para a Utmify: anúncio + de onde veio (loja-pronta)
-      try { const o = origem() || {}; localStorage.setItem('apm-origem', JSON.stringify({ ...o, src: o.src === 'quiz' ? 'quiz-loja' : 'loja-pronta' })); } catch (e) { /* segue */ }
-      location.href = `../assinar/?plano=${plano}&abrir=1`;
+      try { const o = origem() || {}; localStorage.setItem('apm-origem', JSON.stringify({ ...o, src: o.src === 'quiz' ? 'quiz-loja' : o.src === 'comprar' ? 'comprar-loja' : 'loja-pronta' })); } catch (e) { /* segue */ }
+      location.href = `../assinar/?plano=${plano}&abrir=1&loja=1`;
     } catch (e) { err.textContent = e.message; err.classList.remove('oculto'); b.disabled = false; b.textContent = textoAntes; }
   };
   let planoEscolhido = 'mensal';
@@ -330,4 +331,9 @@ if (pId && pT) {
   if (params.get('publicar')) telaPublicar(p);
   else if (params.get('email')) telaEmail(p);
   else abrirPrevia(p);
+} else if (params.get('ig')) {
+  // Vindo da página de vendas com o @ já digitado: começa a busca direto
+  const ig0 = params.get('ig');
+  history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ig=[^&]*&?/, '$1').replace(/[?&]$/, ''));
+  buscar(ig0);
 } else telaEntrada();
