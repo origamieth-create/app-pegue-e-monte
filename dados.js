@@ -372,6 +372,8 @@ async function lojaPronta(corpo) {
 export function puxarInstagram(instagram, aparelho) { return lojaPronta({ acao: 'conta', instagram, aparelho }); }
 export function montarPuxada(id, token) { return lojaPronta({ acao: 'montar', id, token }); }
 export function lojaCompletaPasso() { return lojaPronta({ acao: 'completa' }); }
+// Posts novos do Instagram (botão ADICIONAR KITS): passo = ver | buscar | andar | adicionar
+export function novosInstagram(passo, ids) { return lojaPronta({ acao: 'novos', passo, ...(ids ? { ids } : {}) }); }
 function demoLojaPronta(c) {
   const nomes = ['Kit Jardim Encantado', 'Kit Safári', 'Kit Circo', 'Kit Princesa', 'Kit Fundo do Mar', 'Kit Unicórnio', 'Kit Futebol', 'Kit Borboletas', 'Kit Astronauta', 'Kit Fazendinha', 'Kit Chá Revelação', 'Kit Dinossauro', 'Kit Arco-íris', 'Kit Batizado', 'Kit Bailarina', 'Kit Super-heróis', 'Kit Tropical', 'Kit Boho', 'Kit Floresta', 'Kit Sereia', 'Kit Copa', 'Kit Minnie', 'Kit Realeza'];
   const foto = (i) => `loja-pronta/exemplos/${(i % 4) + 1}.jpg`;
@@ -384,6 +386,24 @@ function demoLojaPronta(c) {
     return new Promise((ok) => setTimeout(() => ok({ id: pv.id, token: 'demo', perfil: { nome: pv.perfil.nome, posts_total: 120 } }), 600));
   }
   if (c.acao === 'montar') return new Promise((ok) => setTimeout(() => ok({ ok: true, kits: nomes.length, modo: 'instagram' }), 1500));
+  if (c.acao === 'novos') {
+    // demonstração: só aparece para loja do Instagram com assinatura
+    const x = D().previaSit; const pago = (D().assinatura || {}).status === 'ativa';
+    if (!x || !pago) return Promise.resolve({ pode: false });
+    const n = x.novos || (x.novos = { fase: null });
+    const ver = () => ({ pode: true, fase: n.fase, desde: '25/11', ja_hoje: n.fase === 'pronta', montando: false, vistos: n.vistos || 0, total: 8,
+      achados: n.fase === 'conferir' ? n.achados : [], adicionados: n.adicionados || 0 });
+    if (c.passo === 'buscar' && !n.fase) Object.assign(n, { fase: 'buscando', vistos: 0 });
+    else if (c.passo === 'andar' && n.fase === 'buscando') Object.assign(n, { fase: 'analisando', vistos: 4 });
+    else if (c.passo === 'andar' && n.fase === 'analisando') Object.assign(n, { fase: 'conferir', vistos: 8, achados: [['Kit Frozen', 'mesa, painel, arco'], ['Kit Abelhinha', 'painel, cilindros'], ['Kit Minnie Vermelha', 'painel, mesa']].map(([nome, pc], i) => ({ id: 'n' + i, nome, foto_url: foto(i), pecas: pc.split(', '), categoria: '' })) });
+    else if (c.passo === 'adicionar' && n.fase === 'conferir') {
+      const ids = new Set(c.ids || []);
+      n.achados.filter((k) => ids.has(k.id)).forEach((k) => D().kits.push({ id: uid(), negocio_id: 'n1', nome: k.nome, preco: 0, sinal: 0, foto_url: k.foto_url, fotos: [k.foto_url], categoria: null, preco_consultar: true, ativo: true, pecas: [], variacoes: [], temas: [], estruturas: [], quantidade: 1 }));
+      Object.assign(n, { fase: 'pronta', adicionados: ids.size, achados: [] });
+    }
+    demoSalvar();
+    return new Promise((ok) => setTimeout(() => ok({ ...ver(), adicionados: n.adicionados || 0 }), 300));
+  }
   if (c.acao === 'completa') {
     const x = D().previaSit; if (!x || !x.completa) return Promise.resolve({ fase: null });
     const ordem = ['fila', 'buscando', 'analisando', 'analisando2', 'importando', 'pronta'];
@@ -568,11 +588,17 @@ export async function criarReserva(res) {
       restante_recebido: false, pecas: [...k.pecas], checklist_retirada: k.pecas.map(() => false),
       checklist_devolucao: k.pecas.map(() => false), avaria_obs: null, avaria_valor: 0, obs: null,
       criado_em: new Date().toISOString(), ...res };
-    D().reservas.push(nova); demoSalvar(); return nova;
+    demoDatasPagamento(nova); D().reservas.push(nova); demoSalvar(); return nova;
   }
   const s = await cliente();
   const neg = await meuNegocio();
   return ok(s.from('reservas').insert({ ...res, negocio_id: neg.id }).select().single());
+}
+// Modo demonstração: guarda o dia em que o sinal e o restante foram marcados (no banco, um gatilho faz isso)
+function demoDatasPagamento(r) {
+  const hoje = hojeISO();
+  if (r.sinal_recebido) { if (!r.sinal_recebido_em) r.sinal_recebido_em = hoje; } else r.sinal_recebido_em = null;
+  if (r.restante_recebido) { if (!r.restante_recebido_em) r.restante_recebido_em = hoje; } else r.restante_recebido_em = null;
 }
 export async function atualizarReserva(id, campos) {
   if (MODO_DEMO) {
@@ -581,7 +607,7 @@ export async function atualizarReserva(id, campos) {
     const mudou = ['kit_id', 'tema_id', 'data_retirada', 'data_devolucao'].some((c) => c in campos && campos[c] !== r[c]) || (r.status === 'cancelada' && teste.status !== 'cancelada');
     const m = teste.status !== 'cancelada' && mudou ? demoConflito(teste, id, false) : null;
     if (m) throw new Error(mensagemAgenda(m));
-    Object.assign(r, campos); demoSalvar(); return r;
+    Object.assign(r, campos); demoDatasPagamento(r); demoSalvar(); return r;
   }
   const s = await cliente();
   return ok(s.from('reservas').update(campos).eq('id', id).select().single());

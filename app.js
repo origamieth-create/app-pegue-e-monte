@@ -2,8 +2,8 @@
 // App Pegue e Monte — app da dona
 // Abas: Hoje, Agenda, Kits, Mais
 // =====================================================================
-import * as dados from './dados.js?v=20261126a';
-import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261130e';
+import * as dados from './dados.js?v=20261201a';
+import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261201a';
 import { PERMITIR_CADASTRO, EMAIL_SUPORTE, WHATSAPP_SUPORTE, LINK_MENSAL, LINK_ANUAL, LINK_ANUAL_PROMO, DEMO_SITE, LINK_PLANOS, SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261121e';
 
 const { hojeISO, somaDias, cruza } = dados;
@@ -1835,6 +1835,93 @@ async function desenharCartaoContrato(caixa, r) {
   const rf = $('#ct-refazer', caixa); if (rf) rf.onclick = () => gerar(rf);
 }
 
+// ---------------------------------------------------------------------
+// PDF do pedido: 1ª folha com o pedido e, depois, o contrato (o PDF é feito no próprio celular)
+// ---------------------------------------------------------------------
+function dataComAno(iso) { return paraData(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }); }
+function ddmm(iso) { return iso ? paraData(String(iso).slice(0, 10)).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : ''; }
+function iniciaisDe(nome) {
+  const p = String(nome || '').split(/\s+/).filter((x) => x && !/^(de|da|do|das|dos|e)$/i.test(x));
+  return ((p[0] || '').charAt(0) + (p[1] || '').charAt(0)).toUpperCase() || 'L';
+}
+function fotoDaReserva(r) {
+  const k = kitDe(r.kit_id);
+  const t = r.tema_id ? (k.temas || []).find((x) => x.id === r.tema_id) : null;
+  return (t && t.foto) || k.foto_url || (Array.isArray(k.fotos) && k.fotos[0]) || null;
+}
+async function infoPdfPedido(r) {
+  const n = estado.negocio;
+  const k = kitDe(r.kit_id);
+  let c = null;
+  try { c = await dados.contratoDaReserva(r.id); } catch (e) { c = null; }
+  const pede = n.contrato_pede_cpf !== false;
+  let texto = c && c.texto ? c.texto : preencherContrato(n.contrato_modelo, r, pede);
+  texto = String(texto).replace(/\{cpf\}/g, (c && c.aceito_cpf) || '_______________').replace(/\{endereco\}/g, (c && c.aceito_endereco) || '_______________________________');
+  const aceite = c && c.aceito_em ? `Aceito eletronicamente por ${c.aceito_nome || ''}${c.aceito_cpf ? `, CPF ${c.aceito_cpf}` : ''}, em ${new Date(c.aceito_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}.` : '';
+  const total = Number(r.valor_total) || 0, sinal = Number(r.valor_sinal) || 0, resto = Math.max(0, total - sinal);
+  const aCombinar = r.valor_a_combinar && !total;
+  const valores = [['Valor total', aCombinar ? 'A combinar' : reais(total)]];
+  if (sinal > 0) valores.push([r.sinal_recebido ? `Sinal pago em ${ddmm(dataSinalRecebido(r))}` : 'Sinal a pagar', reais(sinal), !r.sinal_recebido]);
+  if (resto > 0 && !aCombinar) valores.push(r.restante_recebido ? [`Restante pago em ${ddmm(dataRestanteRecebido(r))}`, reais(resto)] : ['Falta pagar', reais(resto), true]);
+  const contato = [zapFormatado(n.whatsapp || ''), n.instagram ? '@' + n.instagram : ''].filter(Boolean).join(' · ');
+  return {
+    loja: { nome: n.nome || 'Minha loja', contato, iniciais: iniciaisDe(n.nome) },
+    feitoEm: r.criado_em ? 'feito em ' + new Date(r.criado_em).toLocaleDateString('pt-BR') : '',
+    kit: nomeKitReserva(r),
+    datas: [['Festa', dataComAno(r.data_festa)], ['Retirada', dataComAno(r.data_retirada)], ['Devolução', dataComAno(r.data_devolucao)]],
+    cliente: { nome: r.cliente_nome, linhas: [zapFormatado(r.cliente_whatsapp), (c && c.aceito_endereco) || ''] },
+    pecas: (r.pecas && r.pecas.length ? r.pecas : (k.pecas || [])),
+    valores,
+    contrato: { texto, aceite },
+  };
+}
+function nomeArquivoPdf(r) {
+  const limpo = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().replace(/\s+/g, ' ');
+  return `Pedido ${limpo(r.cliente_nome.split(' ')[0])} ${limpo(kitDe(r.kit_id).nome)} ${r.data_festa.split('-').reverse().join('-')}.pdf`.replace(/\s+/g, ' ');
+}
+async function gerarPdfPedido(r) {
+  const m = await import('./pedido-pdf.js?v=20261201a');
+  const [info, kit, logo] = await Promise.all([infoPdfPedido(r), m.fotoQuadrada(fotoDaReserva(r), 640), m.fotoQuadrada(estado.negocio.logo_url, 200)]);
+  return new File([m.montarPdf(info, { kit, logo })], nomeArquivoPdf(r), { type: 'application/pdf' });
+}
+function baixarArquivo(arq) {
+  const url = URL.createObjectURL(arq);
+  const a = document.createElement('a');
+  a.href = url; a.download = arq.name; a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function ligarPdfPedido(p, r) {
+  const bBaixar = $('#pdf-baixar', p), bZap = $('#pdf-zap', p);
+  if (!bBaixar || !bZap) return;
+  // o PDF já vai sendo preparado ao abrir a reserva: assim o envio abre na hora do toque
+  let pronto = null;
+  const preparo = gerarPdfPedido(r).then((f) => (pronto = f));
+  preparo.catch(() => {});
+  const pegar = async (b) => {
+    if (pronto) return pronto;
+    const t = b.innerHTML; b.disabled = true; b.textContent = 'Preparando o PDF…';
+    try { return await preparo; } finally { if (b.isConnected) { b.disabled = false; b.innerHTML = t; } }
+  };
+  bBaixar.onclick = async () => {
+    try { baixarArquivo(await pegar(bBaixar)); aviso('PDF do pedido pronto!'); } catch (e) { aviso('Não consegui montar o PDF. Tente de novo.'); }
+  };
+  bZap.onclick = async () => {
+    let arq;
+    try { arq = await pegar(bZap); } catch (e) { aviso('Não consegui montar o PDF. Tente de novo.'); return; }
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], title: arq.name }); return; } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (e && e.name === 'NotAllowedError') { aviso('PDF pronto! Toque de novo em "Mandar pelo WhatsApp".'); return; }
+      }
+    }
+    // computador (ou celular sem compartilhar arquivo): baixa o PDF e abre a conversa da cliente
+    baixarArquivo(arq);
+    aviso('PDF baixado. Anexe na conversa do WhatsApp.');
+    window.open(linkZap(r.cliente_whatsapp, `Oi, ${r.cliente_nome.split(' ')[0]}! Segue o PDF com o pedido da sua reserva.`), '_blank', 'noopener');
+  };
+}
+
 function irPara(aba) {
   estado.aba = aba;
   if (location.hash !== '#' + aba) history.replaceState(null, '', '#' + aba);
@@ -1843,8 +1930,7 @@ function irPara(aba) {
   document.body.dataset.aba = aba;
   const ta = $('#topo-acao');
   if (ta) {
-    ta.innerHTML = aba === 'kits' && podeEditar() ? `<button class="bq" id="topo-novo-kit" aria-label="Novo kit">${ICONE.mais1}</button>`
-      : aba === 'agenda' ? `<div class="seg-vista" role="group" aria-label="Ver por"><button data-vista="semana" class="${estado.vistaAg === 'semana' ? 'on' : ''}">Semana</button><button data-vista="mes" class="${estado.vistaAg === 'semana' ? '' : 'on'}">Mês</button></div>` : '';
+    ta.innerHTML = aba === 'agenda' ? `<div class="seg-vista" role="group" aria-label="Ver por"><button data-vista="semana" class="${estado.vistaAg === 'semana' ? 'on' : ''}">Semana</button><button data-vista="mes" class="${estado.vistaAg === 'semana' ? '' : 'on'}">Mês</button></div>` : '';
     const nk = $('#topo-novo-kit', ta); if (nk) nk.onclick = () => formKit(null);
     $$('[data-vista]', ta).forEach((b) => (b.onclick = () => { estado.vistaAg = b.dataset.vista; $$('[data-vista]', ta).forEach((x) => x.classList.toggle('on', x === b)); desenharAba(); }));
   }
@@ -1892,29 +1978,70 @@ function ligarItens(el) { $$('[data-res]', el).forEach((b) => (b.onclick = () =>
 // ---------------------------------------------------------------------
 // INÍCIO: financeiro do mês + alertas
 // ---------------------------------------------------------------------
-function resumoDoMes(mes) {
-  const rs = estado.reservas.filter((r) => r.status !== 'cancelada' && r.data_festa.startsWith(mes));
-  let recebido = 0;
-  let aReceber = 0;
-  rs.forEach((r) => {
-    if (r.status === 'aguardando_sinal') return;
+// Dinheiro entra no mês em que a dona recebeu (data guardada ao marcar o sinal ou o restante).
+// Reserva sem a data: sinal no dia em que a reserva foi feita, restante no dia da festa.
+function hojeSP() { return hojeISO(); }
+function diaLocal(iso) { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : dados.isoDe(d); }
+function dataSinalRecebido(r) { return String(r.sinal_recebido_em || diaLocal(r.criado_em) || r.data_festa).slice(0, 10); }
+function dataRestanteRecebido(r) { return String(r.restante_recebido_em || (r.data_festa < hojeSP() ? r.data_festa : hojeSP())).slice(0, 10); }
+// Lista do que entrou no mês e do que falta receber (mês previsto = mês da festa)
+function movimentosDoMes(mes) {
+  const recebidos = [];
+  const aReceber = [];
+  estado.reservas.forEach((r) => {
+    if (r.status === 'cancelada' || r.status === 'aguardando_sinal') return;
     const sinal = Number(r.valor_sinal) || 0;
     const resto = Math.max(0, (Number(r.valor_total) || 0) - sinal);
-    if (r.sinal_recebido) recebido += sinal; else aReceber += sinal;
-    if (r.restante_recebido) recebido += resto; else aReceber += resto;
+    if (sinal > 0) {
+      if (r.sinal_recebido) { const d = dataSinalRecebido(r); if (d.startsWith(mes)) recebidos.push({ r, tipo: 'Sinal', valor: sinal, data: d }); }
+      else if (r.data_festa.startsWith(mes)) aReceber.push({ r, tipo: 'Sinal', valor: sinal });
+    }
+    if (resto > 0) {
+      if (r.restante_recebido) { const d = dataRestanteRecebido(r); if (d.startsWith(mes)) recebidos.push({ r, tipo: 'Restante', valor: resto, data: d }); }
+      else if (r.data_festa.startsWith(mes)) aReceber.push({ r, tipo: 'Restante', valor: resto });
+    }
   });
+  recebidos.sort((a, b) => b.data.localeCompare(a.data));
+  aReceber.sort((a, b) => a.r.data_festa.localeCompare(b.r.data_festa));
+  return { recebidos, aReceber };
+}
+function resumoDoMes(mes) {
+  const rs = estado.reservas.filter((r) => r.status !== 'cancelada' && r.data_festa.startsWith(mes));
+  const mov = movimentosDoMes(mes);
+  const recebido = mov.recebidos.reduce((s, x) => s + x.valor, 0);
+  const aReceber = mov.aReceber.reduce((s, x) => s + x.valor, 0);
   const gastosLista = estado.gastos.filter((g) => g.data.startsWith(mes));
   const gastos = gastosLista.reduce((s, g) => s + (Number(g.valor) || 0), 0);
   const porKit = {};
   rs.forEach((r) => { porKit[r.kit_id] = (porKit[r.kit_id] || 0) + 1; });
   const top = Object.entries(porKit).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ nome: kitDe(id).nome, n }));
   return {
-    recebido, aReceber, gastos, gastosLista, lucro: recebido - gastos, top,
+    recebido, aReceber, gastos, gastosLista, lucro: recebido - gastos, top, mov,
     confirmadas: rs.filter((r) => r.status === 'confirmada' || r.status === 'retirada').length,
     aguardando: rs.filter((r) => r.status === 'aguardando_sinal').length,
     concluidas: rs.filter((r) => r.status === 'concluida').length,
     total: rs.length,
   };
+}
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function mesCurto(iso) { return MESES_CURTOS[Number(iso.slice(5, 7)) - 1]; }
+// Toque em "Recebido" ou "A receber": o que entrou no mês e o que ainda falta
+function telaRecebidos(mes) {
+  const { recebidos, aReceber } = movimentosDoMes(mes);
+  const nomeMes = nomeDoMes(mes).toLowerCase();
+  const linha = (x, sub, tag) => `<button type="button" class="fin-mov" data-res="${esc(x.r.id)}">
+      <span class="fin-mov-tx"><b>${esc(x.tipo)} · ${esc(kitDe(x.r.kit_id).nome)}</b><small>${esc(x.r.cliente_nome.split(' ')[0])} · ${sub}</small></span>
+      ${tag ? `<span class="etiqueta ${tag[1]}">${esc(tag[0])}</span>` : ''}<b class="fin-mov-v">${reais(x.valor)}</b></button>`;
+  const tot = (l) => reais(l.reduce((s, x) => s + x.valor, 0));
+  abrirPainel(`Dinheiro de ${nomeMes}`, `
+    <div class="nota-lilas pequeno"><i class="pic pic-info"></i> O valor entra no mês em que você recebeu.</div>
+    <section class="cartao coluna fin-lista"><div class="linha-flex entre"><div class="rot-fin">Recebido em ${esc(nomeMes)}</div><b>${tot(recebidos)}</b></div>
+      ${recebidos.length ? recebidos.map((x) => linha(x, `recebido ${ddmm(x.data)} · festa ${ddmm(x.r.data_festa)}${x.r.data_festa.slice(0, 4) !== x.data.slice(0, 4) ? '/' + x.r.data_festa.slice(0, 4) : ''}`,
+        x.r.data_festa.slice(0, 7) !== mes ? ['festa em ' + mesCurto(x.r.data_festa), 'et-lilas'] : null)).join('') : '<div class="pequeno">Nada recebido neste mês.</div>'}
+    </section>
+    <section class="cartao coluna fin-lista"><div class="linha-flex entre"><div class="rot-fin">A receber (festas de ${esc(nomeMes)})</div><b>${tot(aReceber)}</b></div>
+      ${aReceber.length ? aReceber.map((x) => linha(x, `festa ${ddmm(x.r.data_festa)}`, null)).join('') : '<div class="pequeno">Nada a receber das festas deste mês.</div>'}
+    </section>`, (p) => { $$('[data-res]', p).forEach((b) => (b.onclick = () => abrirReserva(b.dataset.res))); });
 }
 function mesAnterior(mes) { const [a, m] = mes.split('-').map(Number); return dados.isoDe(new Date(a, m - 2, 1)).slice(0, 7); }
 function nomeDoMes(mes) { const [a, m] = mes.split('-').map(Number); return maiuscula(new Date(a, m - 1, 1).toLocaleDateString('pt-BR', { month: 'long' })); }
@@ -2193,10 +2320,11 @@ function abaHoje(tela) {
         <div class="barras" aria-hidden="true">${barras}</div>
       </div>
       <div class="fin-grade">
-        <div class="fin-cartao"><div class="pequeno">${PIC('entrada')} Recebido</div><b>${reais(atual.recebido)}</b></div>
-        <div class="fin-cartao"><div class="pequeno">${PIC('relogio')} A receber</div><b>${reais(atual.aReceber)}</b></div>
+        <button class="fin-cartao clicavel-fin" id="ver-recebido"><div class="pequeno">${PIC('entrada')} Recebido</div><b>${reais(atual.recebido)}</b></button>
+        <button class="fin-cartao clicavel-fin" id="ver-areceber"><div class="pequeno">${PIC('relogio')} A receber</div><b>${reais(atual.aReceber)}</b></button>
         <button class="fin-cartao clicavel-fin" id="ver-gastos"><div class="pequeno">${PIC('dinheiro')} Gastos</div><b>${reais(atual.gastos)}</b></button>
       </div>
+      <div class="pequeno fin-nota">${PIC('info')} O dinheiro entra no mês em que você recebeu. Toque em Recebido para ver.</div>
       <div class="fin-cartao coluna" style="gap:10px">
         <div class="pequeno">Pedidos do mês</div>
         <div class="legenda">
@@ -2228,6 +2356,8 @@ function abaHoje(tela) {
   $('#fin-ant', tela).onclick = () => muda(-1);
   $('#fin-prox', tela).onclick = () => muda(1);
   $('#ver-gastos', tela).onclick = () => telaGastos(mes);
+  $('#ver-recebido', tela).onclick = () => telaRecebidos(mes);
+  $('#ver-areceber', tela).onclick = () => telaRecebidos(mes);
   const ng = $('#novo-gasto', tela);
   if (ng) ng.onclick = () => formGasto(mes);
   const b = $('#ir-kits', tela);
@@ -2547,10 +2677,11 @@ function abaKits(tela) {
       <div class="vitrine-links"><a href="${esc(linkDona())}"><i class="pic pic-olho"></i> Ver como a cliente vê</a><button class="vit-copiar" id="vitrine-copiar"><i class="pic pic-link"></i> Copiar link</button></div>
     </section>
     ${blocoTravados()}
+    ${podeEditar() ? `<button type="button" class="add-kits" id="add-kits"><span class="add-ic">${ICONE.mais1}</span>ADICIONAR KITS</button>` : ''}
     <div id="ia-caixa" class="coluna" style="gap:10px">${cartaoIA()}</div>
     <div class="secao-titulo kits-cab"><h2>Meus kits ${estado.kits.length ? `<span class="kits-n">${estado.kits.length}</span>` : ''}</h2>
       ${estado.kits.length > 1 ? `<label class="ag-ordem">${PIC('ordem')}<select id="ordem-kits" aria-label="Ordenar kits (vale também no seu link)">${ORDENS.map(([v, t]) => `<option value="${v}" ${(n.ordem_kits || 'az') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
-      ${podeEditar() && estado.kits.length <= 1 ? `<button class="btn principal mini" id="novo-kit">${ICONE.mais1} Novo kit</button>` : ''}</div>
+</div>
     ${estado.kits.length > 1 ? `<div class="chips-kit"><button class="chip chip-ic" id="abrir-busca" aria-label="Buscar kit">${PIC('lupa')}</button><button class="chip on" data-cat-f="">Todos</button>${cats.map((c) => `<button class="chip" data-cat-f="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <label class="kits-busca oculto" id="caixa-busca">${PIC('lupa')}<input id="busca-kit" type="search" placeholder="Buscar kit pelo nome" autocomplete="off"></label>` : ''}
     ${estado.kits.length ? `<div class="kits-grade">${cartoes}</div><p class="vazio-txt oculto" id="kits-nada">Nenhum kit encontrado.</p>` : '<p class="vazio-txt">Nenhum kit ainda. Cadastre o primeiro: foto, nome, preço e a lista de peças.</p>'}
@@ -2567,8 +2698,8 @@ function abaKits(tela) {
   const ab = $('#abrir-busca', tela); if (ab) ab.onclick = () => { const c = $('#caixa-busca', tela); c.classList.toggle('oculto'); if (!c.classList.contains('oculto')) bk.focus(); else { bk.value = ''; filtrar(); } };
   $$('[data-cat-f]', tela).forEach((b) => (b.onclick = () => { catF = b.dataset.catF; $$('[data-cat-f]', tela).forEach((x) => x.classList.toggle('on', x === b)); filtrar(); }));
   ligarTravados(tela);
-  const novo = $('#novo-kit', tela);
-  if (novo) novo.onclick = () => formKit(null);
+  const addK = $('#add-kits', tela);
+  if (addK) addK.onclick = () => painelAdicionarKits();
   const ed = $('#vitrine-editar', tela);
   if (ed) ed.onclick = () => painelNegocio();
   $('#vitrine-copiar', tela).onclick = () => copiarMeuLink();
@@ -2654,13 +2785,109 @@ function cartaoIA() {
       <button class="ia-bt coral" data-ia="assinar">Assinar e liberar ilimitado</button>
       <button class="ia-bt-link" data-ia="comecar">Mandar mais material (fica pronto com cadeado até você assinar)</button></section>`;
   }
-  const pago = ia.plano === 'pago';
-  // faixa fina: o toque leva para o envio de fotos, PDF ou lista de preços
-  return `${topo}<button type="button" class="ia-fina" data-ia="comecar">
-    <span class="ia-fina-ic"><i class="pic pic-brilho"></i></span>
-    <span class="ia-fina-tx"><b>${pago && estado.kits.length ? 'Adicionar kits com IA' : 'Montar meu catálogo com IA'}</b>
-      <small>${ia.suporte ? 'Modo suporte · sem limite' : pago ? 'Ilimitado no seu plano · fotos, PDF ou lista' : `Teste grátis · ${ia.restante} de ${ia.limite} kits · fotos, PDF ou lista`}</small></span>
-    ${ICONE.dir}</button>${erro}`;
+  // a faixa "Adicionar kits com IA" agora é a opção "Fotos, PDF ou lista" do botão ADICIONAR KITS
+  return `${topo}${erro}`;
+}
+// ---------------------------------------------------------------------
+// ADICIONAR KITS: um botão só. Cadastrar um kit, posts novos do Instagram (IA) ou fotos/PDF/lista (IA)
+// ---------------------------------------------------------------------
+function subtituloIA() {
+  const ia = estado.ia || {};
+  if (ia.suporte) return 'Modo suporte · sem limite';
+  if (ia.plano === 'pago') return 'Mande o material e a IA cria vários kits';
+  return ia.restante ? `Teste grátis · ${ia.restante} de ${ia.limite} kits` : 'Teste grátis: kits ficam com cadeado até assinar';
+}
+function talvezInstagram() { const x = estado.previaSit; return !!(x && x.pago && !estado.suporte && !dados.MODO_DEMO) || !!(dados.MODO_DEMO && x); }
+function painelAdicionarKits() {
+  const op = (id, ic, titulo, sub, ia) => `<button type="button" class="add-op" id="${id}"><span class="add-op-ic">${PIC(ic)}</span>
+    <span class="add-op-tx"><b>${titulo}${ia ? '<i class="tag-ia">IA</i>' : ''}</b><small>${sub}</small></span><span class="add-seta">›</span></button>`;
+  const comIA = iaLigada();
+  const comIg = talvezInstagram();
+  abrirPainelFolha('Adicionar kits', `
+    <p class="pequeno" style="margin:0">Como você quer cadastrar?</p>
+    ${op('ad-um', 'lapis', 'Cadastrar um kit', 'Eu coloco foto, nome, preço e peças')}
+    ${comIA || comIg ? '<p class="add-sub">A IA monta para você</p>' : ''}
+    ${comIg ? `<div id="ad-ig-caixa">${op('ad-ig', 'insta', 'Posts novos do Instagram', 'Lê só o que você postou desde a última leitura', true)}</div>` : ''}
+    ${comIA ? op('ad-ia', 'galeria', 'Fotos, PDF ou lista', esc(subtituloIA()), true) : ''}`, (p) => {
+    $('#ad-um', p).onclick = () => formKit(null);
+    const bIa = $('#ad-ia', p); if (bIa) bIa.onclick = () => iaEnviar();
+    const caixa = $('#ad-ig-caixa', p);
+    if (!caixa) return;
+    const bIg = $('#ad-ig', p);
+    bIg.disabled = true;
+    dados.novosInstagram('ver').then((v) => {
+      if (!caixa.isConnected) return;
+      if (!v || !v.pode) { caixa.remove(); if (!comIA) { const s = $('.add-sub', p); if (s) s.remove(); } return; }
+      const sub = $('small', bIg);
+      bIg.disabled = false;
+      if (v.fase === 'conferir') sub.textContent = 'Kits novos prontos para você conferir';
+      else if (v.fase === 'buscando' || v.fase === 'analisando') sub.textContent = 'Lendo seus posts novos agora';
+      else if (v.montando) { sub.textContent = 'Sua loja ainda está sendo montada com o Instagram'; bIg.disabled = true; }
+      else if (v.ja_hoje) { sub.textContent = 'Você já buscou hoje. Amanhã libera de novo.'; bIg.disabled = true; }
+      else sub.textContent = `Lê só o que você postou depois de ${v.desde}`;
+      bIg.onclick = () => novosInstagramAbrir(v);
+    }).catch(() => { if (caixa.isConnected) caixa.remove(); });
+  });
+}
+// Busca de posts novos: acompanha (a cada 5 s) e, no fim, a dona confere antes de entrar
+async function novosInstagramAbrir(v0) {
+  let v = v0;
+  if (!v || (v.fase !== 'conferir' && v.fase !== 'buscando' && v.fase !== 'analisando')) {
+    try { v = await dados.novosInstagram('buscar'); } catch (e) { aviso(e.message); return; }
+  }
+  if (v.fase === 'conferir') return novosConferir(v);
+  abrirPainelFolha('Posts novos do Instagram', `<div class="nk-andando">
+      <span class="pic-g">${PIC('insta')}</span>
+      <b>Lendo seus posts novos</b>
+      <p class="pequeno" style="margin:0" id="nk-txt">A IA está olhando o que você postou depois de ${esc(v.desde)}. Leva de 1 a 3 minutos.</p>
+      <p class="pequeno" style="margin:0">Pode fechar: continua sozinho e os kits esperam você conferir aqui.</p>
+    </div>
+    <button class="btn contorno cheio" id="nk-fechar">Fechar</button>`, (p) => {
+    $('#nk-fechar', p).onclick = () => fecharPainel();
+    let parar = false, erros = 0;
+    const passo = async () => {
+      if (parar || !p.isConnected) return;
+      try { v = await dados.novosInstagram('andar'); erros = 0; } catch (e) { if (++erros >= 3) { aviso(e.message); return; } }
+      if (!p.isConnected) return;
+      if (v.fase === 'conferir') { parar = true; novosConferir(v); return; }
+      const t = $('#nk-txt', p);
+      if (t && v.fase === 'analisando' && v.total) t.textContent = `A IA já olhou ${v.vistos} de ${v.total} posts novos.`;
+      setTimeout(passo, 5000);
+    };
+    setTimeout(passo, 2500);
+  });
+}
+function novosConferir(v) {
+  const achados = v.achados || [];
+  const fechar = () => dados.novosInstagram('adicionar', []).catch(() => {}).finally(() => fecharPainel());
+  if (!achados.length) {
+    abrirPainelFolha('Posts novos do Instagram', `<div class="nk-andando"><span class="pic-g">${PIC('insta')}</span>
+        <b>Nenhum kit novo desde ${esc(v.desde)}</b>
+        <p class="pequeno" style="margin:0">Quando você postar kits novos no Instagram, é só buscar de novo (1 vez por dia).</p></div>
+      <button class="btn principal cheio" id="nk-ok">Entendi</button>`, (p) => { $('#nk-ok', p).onclick = fechar; });
+    return;
+  }
+  const pecasTxt = (k) => (k.pecas || []).map((x) => maiuscula(String(x))).join(', ');
+  abrirPainelFolha(`Achamos ${plural(achados.length, 'kit novo', 'kits novos')}`, `
+    <p class="pequeno" style="margin:0">Desmarque o que não quiser.</p>
+    <div class="nk-lista">${achados.map((k) => `<label class="nk-item">${k.foto_url ? `<img src="${esc(k.foto_url)}" alt="">` : '<span class="nk-sem"></span>'}
+      <span class="nk-tx"><b>${esc(k.nome)}</b>${pecasTxt(k) ? `<small>${esc(pecasTxt(k))}</small>` : ''}</span>
+      <input type="checkbox" data-nk="${esc(k.id)}" checked></label>`).join('')}</div>
+    <button class="btn principal cheio" id="nk-add"></button>
+    <p class="centro pequeno" style="margin:0">Os kits entram "a consultar". Nenhum kit que você já tem muda.</p>
+    <button class="link-btn" id="nk-nada">Não quero nenhum</button>`, (p) => {
+    const bAdd = $('#nk-add', p);
+    const marcados = () => $$('[data-nk]', p).filter((c) => c.checked).map((c) => c.dataset.nk);
+    const atual = () => { const n = marcados().length; bAdd.textContent = n ? `Adicionar ${plural(n, 'kit', 'kits')}` : 'Marque ao menos 1 kit'; bAdd.disabled = !n; };
+    $$('[data-nk]', p).forEach((c) => (c.onchange = atual)); atual();
+    bAdd.onclick = () => acao(bAdd, async () => {
+      const r = await dados.novosInstagram('adicionar', marcados());
+      await recarregar();
+      fecharPainel();
+      aviso(r.adicionados ? `${plural(r.adicionados, 'kit novo entrou', 'kits novos entraram')} na sua loja. Coloque o preço quando quiser.` : 'Nenhum kit novo entrou.');
+    });
+    $('#nk-nada', p).onclick = fechar;
+  });
 }
 function ligarCartaoIA(raiz) {
   $$('[data-ia]', raiz).forEach((b) => (b.onclick = () => {
@@ -5147,6 +5374,30 @@ function alterarDatas(r) {
     };
   }, () => abrirReserva(r.id));
 }
+function linhaPagamento(tipo, rot, valor, data, ed) {
+  return `<div class="pag-linha"><span>${PIC('ok')} ${rot} ${reais(valor)} recebido em <b>${esc(data.split('-').reverse().join('/'))}</b></span>${ed ? `<button type="button" class="det-alt" data-pagdata="${tipo}">Alterar</button>` : ''}</div>`;
+}
+// Recebeu em outro dia: muda a data (o valor passa para o mês certo no financeiro)
+function alterarDataPagamento(r, tipo) {
+  const atual = tipo === 'sinal' ? dataSinalRecebido(r) : dataRestanteRecebido(r);
+  const rot = tipo === 'sinal' ? 'o sinal' : 'o restante';
+  abrirPainel(`Quando você recebeu ${rot}?`, `<form class="coluna" novalidate>
+      <p class="pequeno" style="margin:0">O valor entra no financeiro do mês dessa data.</p>
+      <label class="campo">Data em que recebeu<input type="date" name="d" value="${esc(atual)}" max="${hojeISO()}" min="2020-01-01"></label>
+      <div class="erro oculto" id="pg-erro"></div>
+      <button class="btn principal cheio" type="submit">Salvar data</button></form>`, (p) => {
+    const form = $('form', p);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const v = form.d.value, c = $('#pg-erro', p);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > hojeISO() || v < '2020-01-01') { c.textContent = 'Escolha uma data até hoje.'; c.classList.remove('oculto'); return; }
+      acao($('button[type=submit]', form), async () => {
+        try { await dados.atualizarReserva(r.id, { [tipo + '_recebido_em']: v }); await recarregar(); aviso('Data salva!'); abrirReserva(r.id); }
+        catch (err) { c.textContent = err.message; c.classList.remove('oculto'); }
+      });
+    };
+  }, () => abrirReserva(r.id));
+}
 function abrirReserva(id) {
   const r = estado.reservas.find((x) => x.id === id);
   if (!r) { fecharPainel(); return; }
@@ -5196,10 +5447,20 @@ function abrirReserva(id) {
       ${linhaInfo('saida', 'Retirada → devolução', `${dataCurta(r.data_retirada)} → ${dataCurta(r.data_devolucao)}`, ed && r.status !== 'concluida' ? '<button type="button" class="det-alt" data-acao="datas">Alterar</button>' : '')}
       ${linhaInfo('dinheiro', 'Valor total', r.valor_a_combinar && !Number(r.valor_total) ? '<span class="etiqueta et-aguardando_sinal">combinar valor</span>' : reais(r.valor_total),
         `<span class="etiqueta ${r.sinal_recebido ? 'et-livre' : 'et-aguardando_sinal'}">Sinal ${reais(r.valor_sinal)} ${r.sinal_recebido ? 'pago' : 'a receber'}</span>`)}
+      ${(r.sinal_recebido && Number(r.valor_sinal) > 0) || (r.restante_recebido && restante > 0) ? `<div class="pag-datas">
+        ${r.sinal_recebido && Number(r.valor_sinal) > 0 ? linhaPagamento('sinal', 'Sinal', r.valor_sinal, dataSinalRecebido(r), ed) : ''}
+        ${r.restante_recebido && restante > 0 ? linhaPagamento('restante', 'Restante', restante, dataRestanteRecebido(r), ed) : ''}</div>` : ''}
       ${['retirada', 'concluida'].includes(r.status) ? resumoChecklist('Retirada', r.checklist_retirada) : ''}
       ${r.status === 'concluida' ? resumoChecklist('Devolução', r.checklist_devolucao) : ''}
       ${r.avaria_obs || Number(r.avaria_valor) > 0 ? `<div class="pequeno" style="color: var(--destaque-escuro)"><b>Avaria:</b> ${esc(r.avaria_obs || '')} ${Number(r.avaria_valor) > 0 ? `(${reais(r.avaria_valor)})` : ''}</div>` : ''}
     </div>
+    ${r.status !== 'cancelada' ? `<section class="cartao coluna pdf-ped" id="pdf-pedido">
+      <div class="linha-flex entre"><h3 style="margin:0"><i class="pic pic-doc"></i> PDF do pedido</h3></div>
+      <div class="pequeno">Foto, datas, cliente, peças e valores numa folha, com o contrato nas folhas seguintes.</div>
+      <div class="linha-flex" style="gap:8px;flex-wrap:wrap">
+        <button class="btn principal mini" type="button" id="pdf-baixar">${PIC('doc')} PDF do pedido</button>
+        <button class="btn verde mini" type="button" id="pdf-zap">${ICONE.zap} Mandar pelo WhatsApp</button>
+      </div></section>` : ''}
     ${r.status !== 'cancelada' ? '<section class="cartao coluna ct" id="ct-reserva"><div class="pequeno">Carregando contrato…</div></section>' : ''}
     <div class="cartao coluna anotacao">
       <label class="campo" style="margin:0"><i class="pic pic-nota"></i> Observação
@@ -5213,6 +5474,7 @@ function abrirReserva(id) {
       ${principal}
     </div>`, (p) => {
     desenharCartaoContrato($('#ct-reserva', p), r);
+    ligarPdfPedido(p, r);
     const obs = $('#obs-reserva', p), salvarObs = $('#salvar-obs', p);
     if (salvarObs) {
       obs.oninput = () => salvarObs.classList.toggle('oculto', obs.value.trim() === (r.obs || ''));
@@ -5226,6 +5488,7 @@ function abrirReserva(id) {
     }
     const ligar = (nome, fn) => { const b = $(`[data-acao="${nome}"]`, p); if (b) b.addEventListener(b.type === 'checkbox' ? 'change' : 'click', () => fn(b)); };
     ligar('datas', () => alterarDatas(r));
+    $$('[data-pagdata]', p).forEach((b) => (b.onclick = () => alterarDataPagamento(r, b.dataset.pagdata)));
     ligar('naovai', (b) => {
       const primeiro = r.cliente_nome.split(' ')[0];
       const txt = `Oi, ${primeiro}! Infelizmente ${dataCurta(r.data_festa)} não vai dar para o ${kitComPalavra(nomeKitReserva(r))}. Quer escolher outra data ou outro kit? Veja aqui: ${linkPublico(estado.negocio.slug)}`;
