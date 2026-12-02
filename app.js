@@ -1388,7 +1388,7 @@ function telaPuxarInstagram(msgErro) {
     <div class="entrada"><form class="caixa puxar" novalidate>
       <div class="puxar-topo"><b>${estado.negocio ? esc(estado.negocio.nome) : 'Criar minha loja'}</b></div>
       <h1>Monte sua loja com o seu Instagram</h1>
-      <p class="pequeno">Digite o @ da sua loja. Seu nome, logo, WhatsApp e até 5 kits entram com as suas fotos. Você só confere.</p>
+      <p class="pequeno">Digite o @ da sua loja. Seu nome, logo, WhatsApp e até 20 kits entram com as suas fotos. Você só confere.</p>
       <div class="campo-pre puxar-campo"><span>@</span><input name="ig" maxlength="60" placeholder="sualoja" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="@ do Instagram da loja"></div>
       <div class="erro ${msgErro ? '' : 'oculto'}" id="erro-ig">${esc(msgErro || '')}</div>
       <button class="btn principal cheio" type="submit">Montar minha loja</button>
@@ -1476,7 +1476,7 @@ async function telaConfiguracaoInicial() {
     <div class="entrada"><form class="caixa" novalidate>
       ${BANDEIRINHAS}<div class="logo-app">${ICONE.logo}</div>
       <h1 class="centro">${pv ? 'Sua loja está quase no ar' : 'Vamos começar'}</h1>
-      <p class="centro pequeno">${pv ? `Confira os dados. ${!pagoAgora && nKits > 10 ? `Encontramos ${nKits} kits: 10 entram agora e os outros ${nKits - 10} serão desbloqueados quando você assinar.` : `Seus ${nKits} kits já estão prontos para entrar.`} O WhatsApp é onde suas clientes vão falar com você.` : 'Quatro informações e seu app está pronto.'}</p>
+      <p class="centro pequeno">${pv ? `Confira os dados. ${!pagoAgora && nKits > 20 ? `Encontramos ${nKits} kits: 20 entram agora e os outros ${nKits - 20} serão desbloqueados quando você assinar.` : `Seus ${nKits} kits já estão prontos para entrar.`} O WhatsApp é onde suas clientes vão falar com você.` : 'Quatro informações e seu app está pronto.'}</p>
       ${camposNegocio(inicial, true)}
       <div class="erro oculto" id="erro-cfg"></div>
       <button class="btn principal cheio" type="submit">Pronto, abrir meu app</button>
@@ -2740,7 +2740,7 @@ function compartilharKit(k) {
 // A IA só organiza: não mexe nas fotos (sempre inteiras no quadro) e não
 // inventa nada. Nome, preço, sinal, peças e opções só vêm do que estiver
 // ESCRITO no material. A dona confere e aprova kit por kit.
-// Teste grátis: até 5 kits (os outros ficam guardados). Pago: ilimitado.
+// Teste grátis: até 20 kits (os outros ficam guardados). Pago: ilimitado.
 // =====================================================================
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';
 const IA_MAX_FOTOS = dados.MODO_DEMO ? 12 : 40;
@@ -3666,7 +3666,7 @@ function iaConferir(loteId, posInicial) {
         </div>`;
       const cabeTeste = estado.ia && estado.ia.plano === 'teste' ? estado.ia.restante || 0 : null;
       const avisoTeste = pos === 0 && cabeTeste != null && lista.length > cabeTeste
-        ? `<div class="ia-trava"><i class="pic pic-cadeado"></i> <span>No teste grátis, ${cabeTeste ? `<b>${plural(cabeTeste, 'kit da IA pode', 'kits da IA podem')}</b> ir para o catálogo agora` : 'seus 5 kits da IA já estão no catálogo'}. Pode conferir todos: no fim você escolhe ${cabeTeste ? 'quais publicar' : 'guardar'}, e o resto fica pronto com cadeado até você assinar.</span></div>` : '';
+        ? `<div class="ia-trava"><i class="pic pic-cadeado"></i> <span>No teste grátis, ${cabeTeste ? `<b>${plural(cabeTeste, 'kit da IA pode', 'kits da IA podem')}</b> ir para o catálogo agora` : 'seus 20 kits da IA já estão no catálogo'}. Pode conferir todos: no fim você escolhe ${cabeTeste ? 'quais publicar' : 'guardar'}, e o resto fica pronto com cadeado até você assinar.</span></div>` : '';
       raiz.innerHTML = `
         <div class="linha-flex entre"><span class="ia-pos">Kit ${pos + 1} de ${lista.length}</span>${k.situacao !== 'conferir' ? `<span class="etiqueta ${k.situacao === 'aprovado' ? 'et-confirmada' : 'et-cancelada'}">${k.situacao === 'aprovado' ? 'Aprovado' : 'Descartado'}</span>` : ''}</div>
         <div class="ia-pontos">${pontos}</div>
@@ -3785,7 +3785,7 @@ function miniaturaGuardada(k) {
   return '<div class="ia-esc-foto ia-esc-sem"><i class="pic pic-balao"></i></div>';
 }
 function iaEscolherKits(lote) {
-  const cabe = Math.min(lote.escolher, 10);
+  const cabe = Math.min(lote.escolher, 20);
   const publicaveis = estado.ia && estado.ia.plano === 'teste' ? estado.ia.restante || 0 : cabe;
   const opcoes = lote.kits.map((k, i) => ({ k, i })).filter((x) => x.k.situacao === 'guardado');
   const marcados = new Set();
@@ -3845,7 +3845,7 @@ function iaResumo(lote) {
       <div class="g"><b>${guard}</b><small>${guard === 1 ? 'guardado' : 'guardados'}</small></div>
     </div>
     ${escolhe && cabe > 0 ? `<div class="ia-trava"><i class="pic pic-brilho"></i> <span>No teste grátis, <b>${plural(cabe, 'kit da IA pode', 'kits da IA podem')}</b> ir para o catálogo agora. Toque nos aprovados para escolher; os outros ficam prontos com cadeado até você assinar.</span></div>` : ''}
-    ${escolhe && !cabe ? `<div class="ia-trava"><i class="pic pic-cadeado"></i> <span>Seus 5 kits da IA do teste já estão no catálogo. Os aprovados ficam <b>prontos com cadeado</b> e vão para a loja quando você assinar.</span></div>` : ''}
+    ${escolhe && !cabe ? `<div class="ia-trava"><i class="pic pic-cadeado"></i> <span>Seus 20 kits da IA do teste já estão no catálogo. Os aprovados ficam <b>prontos com cadeado</b> e vão para a loja quando você assinar.</span></div>` : ''}
     ${ap.length + desc + pub + guard ? `<div class="cartao ia-lista">${kits.filter((k) => ['aprovado', 'descartado', 'publicado'].includes(k.situacao)).map((k) => (escolhe && cabe > 0 && k.situacao === 'aprovado' ? `<button type="button" class="ia-rk ia-rk-esc ${marcados.has(k) ? 'on' : ''}" data-ap="${ap.indexOf(k)}">${linha(k).replace(/^<div class="ia-rk">|<\/div>$/g, '')}<span class="ia-rk-ck">✓</span></button>` : linha(k))).join('')}${pago ? '' : kits.filter((k) => k.situacao === 'guardado').map((k) => `<div class="ia-rk"><span class="ia-rk-sem"><i class="pic pic-cadeado"></i></span><div><b>${esc(k.nome || 'Kit sem nome')}</b><small>liberado quando você assinar</small></div><span class="ia-st x">Guardado</span></div>`).join('')}</div>` : ''}
     ${guard && !pago ? `<div class="ia-trava"><i class="pic pic-cadeado"></i> <span><b>${plural(guard, 'kit guardado', 'kits guardados')}</b> esperando. Assine para a IA montar o resto do seu catálogo (ilimitado).</span></div>` : ''}
     <div class="erro oculto" id="ia-pub-erro"></div>
@@ -4689,7 +4689,7 @@ function painelPrecosRapidos() {
   abrirPainel('Seus preços', `<div class="coluna">
       <p class="ia-perg" style="margin:0">Quer colocar os preços agora?</p>
       <p class="pequeno" style="margin:-4px 0 6px">Pode deixar "a consultar": a cliente pede a data e você passa o valor no WhatsApp.</p>
-      ${estado.previaLimitada ? '<p class="nota-amarela pequeno" style="margin:0">No teste grátis entram 5 kits. Os demais serão desbloqueados quando você assinar.</p>' : ''}
+      ${estado.previaLimitada ? '<p class="nota-amarela pequeno" style="margin:0">No teste grátis entram até 20 kits. Os demais serão desbloqueados quando você assinar.</p>' : ''}
       ${ks.map((k) => `<div class="preco-rapido">${k.foto_url ? `<img src="${esc(k.foto_url)}" alt="">` : '<span class="pr-sem"></span>'}<b>${esc(k.nome)}</b>
         <input data-preco="${esc(k.id)}" inputmode="decimal" placeholder="R$ 0,00" aria-label="Preço do ${esc(k.nome)}"></div>`).join('')}
       <button class="btn principal cheio" id="pr-salvar">Salvar e copiar meu link</button>

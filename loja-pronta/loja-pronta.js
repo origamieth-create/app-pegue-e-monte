@@ -16,6 +16,15 @@ const CHECK_V = '<svg viewBox="0 0 24 24" fill="none" stroke="#2E7D57" stroke-wi
 const URL_FN = `${SUPABASE_URL}/functions/v1/loja-pronta`;
 const params = new URLSearchParams(location.search);
 let atual = null; // { id, token, instagram, perfil, fotos }
+// Veio da página do teste grátis (teste/): a prévia termina em "Testar 7 dias grátis" e "Já quero assinar"
+const TESTE = (() => {
+  try {
+    if (params.get('teste') === '1') { localStorage.setItem('apm-modo-teste', '1'); return true; }
+    if (params.get('ig')) { localStorage.removeItem('apm-modo-teste'); return false; } // veio de outra página de vendas
+    return localStorage.getItem('apm-modo-teste') === '1';
+  } catch (e) { return params.get('teste') === '1'; }
+})();
+const comTeste = (url) => (TESTE ? `${url}&teste=1` : url);
 
 // ---------------- Pixel do Meta (visita e cadastro) ----------------
 function pixel() {
@@ -55,7 +64,7 @@ async function chamar(corpo) {
   if (!r.ok || d.erro) throw Object.assign(new Error(d.mensagem || 'Algo deu errado. Tente de novo.'), { codigo: d.erro || 'erro' });
   return d;
 }
-const abrirPrevia = (p) => { location.href = `../reservar.html?previa=${encodeURIComponent(p.id)}&t=${encodeURIComponent(p.token || p.t)}`; };
+const abrirPrevia = (p, extra = '') => { location.href = comTeste(`../reservar.html?previa=${encodeURIComponent(p.id)}&t=${encodeURIComponent(p.token || p.t)}`) + extra; };
 
 // ---------------- Tela 1: o @ ----------------
 function telaEntrada(msgErro) {
@@ -271,7 +280,7 @@ async function telaPublicar(p) {
     <button class="voltar" id="volta" type="button" style="margin-top:22px">‹ Voltar para minha loja</button>
     <h1 class="m" style="margin-top:14px">Publicar minha loja</h1>
     <div class="ck">
-      <div>${CHECK_V}${n} ${n === 1 ? 'kit já cadastrado' : 'kits já cadastrados'}${v.modo === 'desenhos' ? ' (troque pelas suas fotos)' : ''}</div>
+      <div>${CHECK_V}${TESTE && v.modo !== 'desenhos' ? `<span><b style="color:#C73B48">Kits ilimitados:</b> ${n === 1 ? 'o seu kit já entra liberado' : `os ${n} já entram liberados`}</span>` : `${n} ${n === 1 ? 'kit já cadastrado' : 'kits já cadastrados'}${v.modo === 'desenhos' ? ' (troque pelas suas fotos)' : ''}`}</div>
       <div>${CHECK_V}Seu link de reservas para a bio do Instagram</div>
       <div>${CHECK_V}Agenda que não deixa reservar 2 vezes</div>
       <div>${CHECK_V}Você coloca os preços quando quiser</div>
@@ -289,7 +298,9 @@ async function telaPublicar(p) {
       <div class="mini" style="margin:0 0 4px;text-align:left">Já usou o app antes com este e-mail? Sem problema: sua loja entra na conta que você já tem.</div>
       <button class="btn r" type="submit">Continuar para o pagamento</button>
     </form>
-    <div class="gar"><img src="../icones/escudo-vermelho.png" alt="">7 dias de garantia: não gostou, devolvemos</div>`;
+    <div class="gar"><img src="../icones/escudo-vermelho.png" alt="">7 dias de garantia: não gostou, devolvemos</div>
+    ${TESTE ? '<button class="btn teste-gratis" id="testar" type="button">Prefiro testar 7 dias grátis antes</button>' : ''}`;
+  const bt = $('#testar'); if (bt) bt.onclick = () => abrirPrevia(p, '&cadastro=1');
   $('#volta').onclick = () => abrirPrevia(p);
   const ir = async (plano, b) => {
     const err = $('#err'); err.classList.add('oculto');
@@ -329,6 +340,7 @@ if (pId && pT) {
   const p = { id: pId, t: pT };
   guardarPrevia({ id: pId, token: pT });
   if (params.get('publicar')) telaPublicar(p);
+  else if (params.get('cadastro')) abrirPrevia(p, '&cadastro=1');
   else if (params.get('email')) telaEmail(p);
   else abrirPrevia(p);
 } else if (params.get('ig')) {
@@ -336,4 +348,5 @@ if (pId && pT) {
   const ig0 = params.get('ig');
   history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ig=[^&]*&?/, '$1').replace(/[?&]$/, ''));
   buscar(ig0);
-} else telaEntrada();
+} else if (params.get('sem')) telaSemInstagram();
+else telaEntrada();

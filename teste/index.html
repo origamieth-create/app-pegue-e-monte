@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Teste grátis por 7 dias · App Pegue e Monte</title>
-<meta name="description" content="Organize seus kits pegue e monte e suas reservas pelo celular. Teste grátis por 7 dias, sem cartão.">
+<title>Sua loja pronta grátis · App Pegue e Monte</title>
+<meta name="description" content="Digite o @ da sua loja: a gente monta seus kits e o seu link de reservas com as fotos do seu Instagram. Depois, teste 7 dias grátis, sem cartão.">
 <meta name="theme-color" content="#2A1B3D">
 <link rel="icon" href="../icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../icone-180.png">
@@ -32,7 +32,16 @@
   @media (prefers-reduced-motion: reduce) { .video .som { animation: none; } }
   .chamada { text-align: center; margin: -6px 0 0; font-weight: 800; color: var(--tinta); }
   .form { background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 10px 30px rgba(42,27,61,.12); display: flex; flex-direction: column; gap: 12px; border: 2px solid #1F7A52; scroll-margin-top: 16px; }
-  .form .campo input { font-size: 16px; }
+  .sub-ig { font-size: 16.5px; color: var(--texto2); margin: 0; line-height: 1.45; }
+  .sub-ig b { color: #1F7A52; }
+  .campo-ig { display: flex; align-items: center; gap: 6px; border: 2px solid var(--linha); border-radius: 16px; padding: 0 14px; background: #fff; min-height: 58px; }
+  .campo-ig:focus-within { border-color: #1F7A52; }
+  .campo-ig span { font-size: 22px; font-weight: 800; color: #C73B48; }
+  .campo-ig input { flex: 1; min-width: 0; border: 0; outline: none; font: inherit; font-size: 19px; font-weight: 700; background: transparent; color: var(--tinta); padding: 12px 0; }
+  .sem-ig { align-self: center; color: var(--tinta); font-weight: 800; font-size: 15px; text-decoration: underline; padding: 6px; }
+  .como { list-style: none; margin: -4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .como li { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; color: var(--tinta); }
+  .como i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #FDF0F1; color: #C73B48; font-style: normal; font-weight: 800; display: flex; align-items: center; justify-content: center; }
   .btn-grande { font-size: 18px; min-height: 56px; }
   .garantias { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; font-weight: 800; color: var(--texto2); }
   .garantias span::before { content: '✓ '; color: #1F7A52; }
@@ -62,9 +71,23 @@
     <svg class="bandeirinhas" viewBox="0 0 480 64" aria-hidden="true"><path d="M4 6 Q120 34 240 10 Q360 -10 476 18" fill="none" stroke="#2A1B3D" stroke-width="3" stroke-linecap="round"/><path d="M28 13 L60 19 L42 52 Z" fill="#E4505C"/><path d="M84 22 L116 25 L98 58 Z" fill="#FFC94A"/><path d="M140 25 L172 23 L156 58 Z" fill="#5B3A99"/><path d="M196 18 L228 13 L214 48 Z" fill="#E4505C"/><path d="M252 9 L284 5 L270 40 Z" fill="#FFC94A"/><path d="M308 3 L340 3 L324 38 Z" fill="#1F7A52"/><path d="M364 4 L396 7 L378 42 Z" fill="#E4505C"/><path d="M420 10 L452 15 L434 48 Z" fill="#FFC94A"/></svg>
     <div class="marca"><svg width="72" height="72" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="128" fill="#E4505C"/><path d="M84 150 Q256 236 428 150" fill="none" stroke="#FFFBF7" stroke-width="14" stroke-linecap="round"/><path d="M114 166 L180 182 L142 246 Z" fill="#FFC94A" stroke="#FFC94A" stroke-width="10" stroke-linejoin="round"/><path d="M222 190 L290 190 L256 262 Z" fill="#FFFBF7" stroke="#FFFBF7" stroke-width="10" stroke-linejoin="round"/><path d="M398 166 L332 182 L370 246 Z" fill="#FFC94A" stroke="#FFC94A" stroke-width="10" stroke-linejoin="round"/><path d="M168 336 L230 396 L346 282" fill="none" stroke="#FFFBF7" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/></svg> App Pegue e Monte</div>
     <span class="publico">Para quem aluga kits pegue e monte</span>
-    <h1>Organize seus kits e reservas <em>pelo celular</em></h1>
-    <p class="sub">Teste grátis por 7 dias. Sem cartão de crédito.</p>
+    <h1>Sua loja pronta em <em>1 minuto</em>, com as fotos do seu Instagram</h1>
+    <p class="sub-ig">Digite o @ da sua loja. A gente monta seus kits e o seu link de reservas. <b>Depois, teste 7 dias grátis.</b></p>
   </header>
+
+  <form class="form" id="cadastro" novalidate>
+    <label class="campo-ig"><span>@</span><input id="ig" name="ig" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" placeholder="sualoja" maxlength="60" aria-label="O @ da sua loja no Instagram"></label>
+    <div class="erro oculto" id="erro" role="alert"></div>
+    <button class="btn verde cheio btn-grande" type="submit">Montar minha loja grátis</button>
+    <a class="sem-ig" id="sem-ig" href="../loja-pronta/?teste=1&amp;sem=1&amp;src=teste">Não tenho Instagram de loja</a>
+    <div class="garantias"><span>Sem cartão</span><span>Você não posta nada</span><span>Leva 1 minuto</span></div>
+  </form>
+
+  <ol class="como">
+    <li><i>1</i>Você digita o @ da sua loja</li>
+    <li><i>2</i>A IA separa os seus kits e monta a loja</li>
+    <li><i>3</i>Você testa 7 dias grátis, já com tudo pronto</li>
+  </ol>
 
   <div class="ja-conta oculto" id="ja-conta">Você já tem conta neste celular. <a href="../">Abrir meu app</a></div>
 
@@ -77,16 +100,6 @@
     </button>
   </div>
 
-  <p class="chamada">Gostou? Crie sua conta e teste agora 👇</p>
-  <form class="form" id="cadastro" novalidate>
-    <label class="campo">Seu e-mail<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" required></label>
-    <label class="campo">Seu WhatsApp<div class="campo-pre"><span>+55</span><input name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(51) 99999-0000" required></div></label>
-    <label class="campo">Crie uma senha<input type="password" name="senha" autocomplete="new-password" minlength="6" placeholder="mínimo 6 caracteres" required></label>
-    <div class="erro oculto" id="erro" role="alert"></div>
-    <button class="btn verde cheio btn-grande" type="submit">Começar meu teste grátis</button>
-    <div class="garantias"><span>Sem cartão</span><span>Leva 1 minuto</span><span>Seus dados ficam salvos</span></div>
-  </form>
-
   <h2>O que você vai testar</h2>
   <div class="func"><div><b>Nunca mais reserva dupla</b><p>O app avisa na hora se o kit já está alugado naquela data.</p></div><img src="tela-reserva-dupla.jpg" alt="Tela do app avisando reserva dupla" loading="lazy" width="600" height="800"></div>
   <div class="func"><div><b>Seu link de reservas</b><p>Suas clientes veem os kits com fotos, escolhem a data livre e o pedido chega no seu WhatsApp.</p></div><img src="tela-link.jpg" alt="Link de reservas com os kits" loading="lazy" width="600" height="800"></div>
@@ -94,15 +107,17 @@
   <div class="func"><div><b>Sinal e lembretes</b><p>Veja quem falta pagar o sinal e mande a cobrança pronta pelo WhatsApp.</p></div><img src="tela-sinal.jpg" alt="Reserva aguardando sinal" loading="lazy" width="600" height="800"></div>
 
   <h2>Dúvidas rápidas</h2>
-  <div class="duv"><b>Preciso colocar cartão?</b><p>Não. É só e-mail, WhatsApp e uma senha.</p></div>
+  <div class="duv"><b>Preciso colocar cartão?</b><p>Não. Depois de ver sua loja pronta, é só e-mail, WhatsApp e uma senha.</p></div>
+  <div class="duv"><b>Quantos kits entram no teste?</b><p>No teste grátis ficam liberados até 20 kits. Assinando, os kits são ilimitados.</p></div>
+  <div class="duv"><b>A loja aparece no meu Instagram?</b><p>Não. A gente só lê as fotos dos seus posts. Nada é postado no seu perfil.</p></div>
   <div class="duv"><b>O que acontece depois dos 7 dias?</b><p>O app pede para você assinar. Se não quiser, é só não assinar: nada é cobrado.</p></div>
   <div class="duv"><b>Perco o que cadastrei?</b><p>Não. Assinando com o mesmo e-mail, seus kits, fotos e reservas continuam lá.</p></div>
 
-  <button class="btn verde cheio btn-grande" type="button" id="ir-form-fim">Começar meu teste grátis</button>
+  <button class="btn verde cheio btn-grande" type="button" id="ir-form-fim">Montar minha loja grátis</button>
   <a class="zap" id="zap" href="#" target="_blank" rel="noopener">Dúvidas? Fale no WhatsApp</a>
 </div>
 
-<div class="fixo" id="fixo"><button class="btn verde cheio btn-grande" type="button" id="ir-form">Começar meu teste grátis</button></div>
+<div class="fixo" id="fixo"><button class="btn verde cheio btn-grande" type="button" id="ir-form">Montar minha loja grátis</button></div>
 <div id="toast" class="toast oculto" role="status" aria-live="polite"></div>
 
 <script>
@@ -124,6 +139,6 @@
     });
   })();
 </script>
-<script type="module" src="teste.js?v=20261119a"></script>
+<script type="module" src="teste.js?v=20261202t"></script>
 </body>
 </html>

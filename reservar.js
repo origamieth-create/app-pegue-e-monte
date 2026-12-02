@@ -64,6 +64,9 @@ let loja = null;
 // Prévia da "loja pronta" (montada pelo @ do Instagram e ainda não publicada): reservar.html?previa=ID&t=TOKEN
 // Só liga com esses dois parâmetros; o link de reservas das lojas continua igual.
 const PREVIA = (() => { const u = new URLSearchParams(location.search); const id = u.get('previa'), t = u.get('t'); return id && t ? { id, t } : null; })();
+// Prévia vinda da página do teste grátis: termina em "Testar 7 dias grátis com esta loja" e "Já quero assinar"
+const PREVIA_TESTE = !!PREVIA && new URLSearchParams(location.search).get('teste') === '1';
+const LIMITE_TESTE = 20;
 async function carregarPrevia() {
   const r = await fetch(`${SUPABASE_URL}/functions/v1/loja-pronta`, { method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
@@ -82,10 +85,109 @@ function moldurasPrevia() {
   b.className = 'barra-previa';
   const lp = `loja-pronta/?p=${encodeURIComponent(PREVIA.id)}&t=${encodeURIComponent(PREVIA.t)}`;
   const travados = (loja.kits || []).filter((k) => k.bloqueado).length;
-  b.innerHTML = `<p>${loja.modo === 'desenhos' ? 'Troque os desenhos pelas fotos dos seus kits depois de publicar.' : travados ? `Gostou? Publique e desbloqueie os ${loja.kits.length} kits.` : 'Gostou? Publique e comece a receber reservas hoje.'}</p>
+  if (PREVIA_TESTE) {
+    b.classList.add('barra-teste');
+    b.innerHTML = `<div><button type="button" class="btn verde" data-testar>Testar 7 dias grátis com esta loja</button>
+      <a class="btn contorno escuro" href="${lp}&publicar=1&teste=1">Já quero assinar</a></div>`;
+    $('[data-testar]', b).onclick = () => abrirCadastroTeste();
+  } else {
+    b.innerHTML = `<p>${loja.modo === 'desenhos' ? 'Troque os desenhos pelas fotos dos seus kits depois de publicar.' : travados ? `Gostou? Publique e desbloqueie os ${loja.kits.length} kits.` : 'Gostou? Publique e comece a receber reservas hoje.'}</p>
     <div><a class="btn contorno" href="${lp}&email=1">Receber por e-mail</a><a class="btn principal" href="${lp}&publicar=1">Publicar minha loja</a></div>`;
+  }
   document.body.appendChild(b);
   document.body.classList.add('com-barra-previa');
+}
+
+// ---------------- Teste grátis com a loja da prévia ----------------
+// Conta nova (e-mail, WhatsApp e senha, sem cartão): começa o teste de 7 dias e o app abre com esta loja
+const PIXEL_META = '1489696249388385';
+function pixelTeste() {
+  if (window.fbq || dados.MODO_DEMO) return;
+  /* eslint-disable */
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  /* eslint-enable */
+  window.fbq('init', PIXEL_META);
+  window.fbq('track', 'PageView');
+}
+function origemTeste() {
+  // mesma origem que a página /teste guarda (UTMs do anúncio)
+  let o = null; try { o = JSON.parse(localStorage.getItem('apm-origem-teste') || 'null'); } catch (e) { o = null; }
+  return { ...(o && typeof o === 'object' ? o : {}), pagina: 'teste' };
+}
+function avisarCadastro(conta) {
+  if (dados.MODO_DEMO || !window.fbq) return;
+  const chave = `apm-pixel-cadastro-${conta}`;
+  try { if (localStorage.getItem(chave)) return; } catch (e) { /* segue */ }
+  const id = (n) => `${n}-${crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)}`;
+  const ids = { cadastro: id('cadastro'), teste: id('teste') };
+  const o = origemTeste();
+  const extra = { content_name: 'teste-gratis', content_category: o.utm_campaign || 'direto' };
+  window.fbq('track', 'CompleteRegistration', extra, { eventID: ids.cadastro });
+  window.fbq('track', 'StartTrial', { ...extra, value: 0, currency: 'BRL' }, { eventID: ids.teste });
+  try { localStorage.setItem(chave, JSON.stringify({ ...ids, em: new Date().toISOString() })); } catch (e) { /* segue */ }
+}
+function abrirCadastroTeste() {
+  const livres = loja.kits.filter((k) => !k.bloqueado);
+  const total = loja.kits.length;
+  const fotos = livres.slice(0, 3).map((k) => k.foto_url).filter(Boolean);
+  const f = document.createElement('div');
+  f.className = 'trava-fundo';
+  f.innerHTML = `<form class="trava-folha cad-teste" role="dialog" aria-modal="true" aria-label="Teste grátis" novalidate>
+    <h2>Guarde sua loja e teste 7 dias grátis</h2>
+    <div class="cad-resumo">${fotos.length ? `<span class="cad-fotos">${fotos.map((u) => `<img src="${esc(u)}" alt="">`).join('')}</span>` : ''}
+      <span><b>${total} ${total === 1 ? 'kit' : 'kits'} da ${esc(loja.nome || 'sua loja')}</b><br>Teste grátis: <b class="cor-verde">até ${LIMITE_TESTE} kits liberados</b><br>Assinando: <b class="cor-destaque">kits ilimitados</b></span></div>
+    <label class="campo">Seu e-mail<input type="email" name="email" autocomplete="email" inputmode="email" placeholder="voce@email.com" maxlength="200" required></label>
+    <label class="campo">Seu WhatsApp<div class="campo-pre"><span>+55</span><input name="whatsapp" inputmode="tel" autocomplete="tel" placeholder="(51) 99999-0000" required></div></label>
+    <label class="campo">Crie uma senha<input type="password" name="senha" autocomplete="new-password" minlength="6" placeholder="mínimo 6 caracteres" required></label>
+    <div class="erro oculto" id="cad-erro" role="alert"></div>
+    <button class="btn verde cheio" type="submit">Começar meu teste grátis</button>
+    <div class="cad-gar"><span>Sem cartão</span><span>Nada é cobrado</span><span>Seus kits ficam salvos</span></div>
+    <button type="button" class="link-btn" data-fechar>Voltar para minha loja</button></form>`;
+  const fecharF = () => f.remove();
+  f.onclick = (e) => { if (e.target === f || e.target.hasAttribute('data-fechar')) fecharF(); };
+  document.body.appendChild(f);
+  const form = $('form', f);
+  form.whatsapp.addEventListener('input', () => {
+    let d = form.whatsapp.value.replace(/\D/g, '').replace(/^0+/, '');
+    if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+    d = d.slice(0, 11);
+    form.whatsapp.value = d.length > 6 ? `(${d.slice(0, 2)}) ${d.slice(2, d.length - 4)}-${d.slice(-4)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d;
+  });
+  setTimeout(() => form.email.focus({ preventScroll: true }), 250);
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const erro = $('#cad-erro', f), botao = $('button[type=submit]', form);
+    const mostrar = (html) => { erro.innerHTML = html; erro.classList.remove('oculto'); };
+    erro.classList.add('oculto'); erro.classList.remove('sucesso');
+    const email = form.email.value.trim().toLowerCase();
+    let zap = form.whatsapp.value.replace(/\D/g, '').replace(/^0+/, '');
+    if (zap.length > 11 && zap.startsWith('55')) zap = zap.slice(2);
+    const senha = form.senha.value;
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { mostrar('Digite um e-mail válido.'); form.email.focus(); return; }
+    if (zap.length < 10 || zap.length > 11) { mostrar('Confira seu WhatsApp: digite o DDD e o número, por exemplo (51) 99999-0000.'); form.whatsapp.focus(); return; }
+    if (senha.length < 6) { mostrar('A senha precisa ter pelo menos 6 caracteres.'); form.senha.focus(); return; }
+    botao.disabled = true; botao.textContent = 'Criando sua conta…';
+    try {
+      // a loja da prévia entra na conta quando o app abrir (o app lê esta prévia guardada no aparelho)
+      try { localStorage.setItem('apm-previa', JSON.stringify({ id: PREVIA.id, t: PREVIA.t })); localStorage.setItem('apm-teste-whatsapp', zap); localStorage.setItem('apm-novidades-vistas', '2026-11-16'); } catch (er) { /* segue */ }
+      const r = await dados.criarConta(email, senha);
+      avisarCadastro(r.usuario || email);
+      if (r.precisaConfirmar) {
+        mostrar('<b>Quase lá!</b> Enviamos um link para o seu e-mail. Toque nele para ativar a conta (confira também o spam). Sua loja fica guardada.');
+        erro.classList.add('sucesso'); botao.textContent = 'Conta criada';
+        return;
+      }
+      try { await dados.iniciarTeste(origemTeste(), zap); } catch (er) { /* o app tenta de novo ao abrir */ }
+      try { localStorage.removeItem('apm-modo-teste'); } catch (er) { /* segue */ }
+      botao.textContent = 'Pronto! Abrindo sua loja…';
+      setTimeout(() => { location.href = './'; }, 700); // dá tempo do Pixel enviar
+    } catch (er) {
+      const msg = String(er.message || '');
+      if (/already|registered|tem conta|existe|cadastrad/i.test(msg)) mostrar('Esse e-mail já tem conta. <a href="./">Entrar no app</a>: sua loja entra na conta que você já tem.');
+      else mostrar(esc(msg) || 'Não deu certo. Tente de novo em instantes.');
+      botao.disabled = false; botao.textContent = 'Começar meu teste grátis';
+    }
+  };
 }
 
 // Kit com cadeado na prévia: mostra quantos kits esperam e leva para publicar
@@ -96,13 +198,15 @@ function abrirTravados() {
   f.className = 'trava-fundo';
   f.innerHTML = `<div class="trava-folha" role="dialog" aria-modal="true" aria-label="Kits com cadeado">
     <h2>Mais ${travados.length} ${travados.length === 1 ? 'kit esperando' : 'kits esperando'} você</h2>
-    <p class="pequeno">Eles já estão montados com as fotos do seu Instagram. Publique a loja e todos aparecem para as suas clientes.</p>
+    <p class="pequeno">${PREVIA_TESTE ? `Eles já estão montados com as fotos do seu Instagram. No teste grátis ficam liberados até ${LIMITE_TESTE} kits; assinando, os kits são ilimitados.` : 'Eles já estão montados com as fotos do seu Instagram. Publique a loja e todos aparecem para as suas clientes.'}</p>
     <div class="trava-fotos">${travados.slice(0, 4).map((k) => `<span>${k.foto_url ? `<img src="${esc(k.foto_url)}" alt="">` : ''}<i class="pic pic-cadeado"></i></span>`).join('')}</div>
-    <a class="btn principal cheio" href="${lp}&publicar=1">Publicar minha loja</a>
+    ${PREVIA_TESTE ? `<button type="button" class="btn verde cheio" data-testar>Testar 7 dias grátis com esta loja</button>
+    <a class="btn contorno cheio" href="${lp}&publicar=1&teste=1">Assinar e liberar todos</a>` : `<a class="btn principal cheio" href="${lp}&publicar=1">Publicar minha loja</a>`}
     <button type="button" class="link-btn" data-fechar>Agora não</button></div>`;
   const fechar = () => f.remove();
   f.onclick = (e) => { if (e.target === f || e.target.hasAttribute('data-fechar')) fechar(); };
   document.body.appendChild(f);
+  const bt = $('[data-testar]', f); if (bt) bt.onclick = () => { fechar(); abrirCadastroTeste(); };
 }
 
 function aviso(msg) {
@@ -167,6 +271,7 @@ async function iniciar() {
   if (!loja && PREVIA) { raiz.innerHTML = '<div class="erro">Esta prévia não está mais disponível. <a href="loja-pronta/">Montar de novo</a></div>'; return; }
   if (!loja) { raiz.innerHTML = '<div class="erro">Este link de reservas não está disponível.</div>'; return; }
   if (PREVIA) moldurasPrevia();
+  if (PREVIA_TESTE) pixelTeste();
   document.title = `Reservas · ${loja.nome}`;
   loja.kits = dados.ordenarKits(loja.kits, loja.ordem_kits || 'az');
   // prévia: os kits com cadeado ficam sempre depois dos liberados
@@ -197,10 +302,11 @@ async function iniciar() {
       </div>
       ${categorias.length > 1 ? `<div class="filtros-cat" role="tablist">${['Todos', ...categorias].map((c, i) => `<button type="button" class="filtro-cat ${i ? '' : 'ativo'}" data-cat="${i ? esc(c) : ''}">${esc(c)}</button>`).join('')}</div>` : ''}
     </div>` : ''}
-    ${travados ? `<div class="nota-trava"><i class="pic pic-cadeado"></i><span><b>Encontramos ${loja.kits.length} kits no seu Instagram.</b> ${loja.kits.length - travados} já ${loja.kits.length - travados === 1 ? 'aparece' : 'aparecem'} aqui; ${travados === 1 ? 'o outro será desbloqueado' : `os outros ${travados} serão desbloqueados`} ao publicar.</span></div>` : ''}
+    ${PREVIA_TESTE ? `<div class="comp-teste"><div class="c1"><small>Teste grátis</small><b>Até ${LIMITE_TESTE} kits liberados</b></div><div class="c2"><small>Assinando</small><b>Kits ilimitados</b></div></div>` : ''}
+    ${travados ? `<div class="nota-trava"><i class="pic pic-cadeado"></i><span><b>Encontramos ${loja.kits.length} kits no seu Instagram.</b> ${loja.kits.length - travados} já ${loja.kits.length - travados === 1 ? 'aparece' : 'aparecem'} aqui; ${travados === 1 ? 'o outro será desbloqueado' : `os outros ${travados} serão desbloqueados`} ${PREVIA_TESTE ? 'ao assinar' : 'ao publicar'}.</span></div>` : ''}
     ${loja.kits.length ? `<div class="grade">${loja.kits.map((k) => k.bloqueado ? `
       <button class="cartao clicavel kit kit-trava" data-trava="1" data-categoria="" data-nome="">
-        <span class="trava-foto">${k.foto_url ? `<img src="${esc(k.foto_url)}" alt="" loading="lazy">` : ''}<span class="trava-selo"><span class="trava-circ"><i class="pic pic-cadeado"></i></span><b>Desbloqueado ao publicar</b></span></span>
+        <span class="trava-foto">${k.foto_url ? `<img src="${esc(k.foto_url)}" alt="" loading="lazy">` : ''}<span class="trava-selo"><span class="trava-circ"><i class="pic pic-cadeado"></i></span><b>${PREVIA_TESTE ? 'Libera ao assinar' : 'Desbloqueado ao publicar'}</b></span></span>
         <span class="trava-linha"></span><span class="trava-linha curta"></span>
         <span class="btn contorno mini">Ver como desbloquear</span>
       </button>` : `
@@ -245,6 +351,8 @@ async function iniciar() {
   const kitDoLink = new URLSearchParams(location.search).get('kit');
   const k0 = kitDoLink && loja.kits.find((k) => k.id === kitDoLink && !k.bloqueado);
   if (k0) escolherData(k0);
+  // vindo de "Prefiro testar 7 dias grátis antes" (tela dos planos): já abre o cadastro
+  if (PREVIA_TESTE && new URLSearchParams(location.search).get('cadastro')) abrirCadastroTeste();
 }
 
 // Variações do kit (opções com preço, sinal, peças extras e foto próprios)
