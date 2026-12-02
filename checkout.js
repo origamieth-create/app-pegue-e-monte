@@ -709,6 +709,7 @@ export async function abrirCheckout(op = {}) {
         <button class="ck-fo ${st.metodo === 'pix' ? 'sel' : ''}" data-metodo="pix"><span class="tag">Na hora</span><b><i class="pic pic-raio"></i> Pix</b><small>libera na hora</small></button>
         ${temCartao ? `<button class="ck-fo ${st.metodo === 'cartao' ? 'sel' : ''}" data-metodo="cartao"><b><i class="pic pic-cartao"></i> Cartão</b><small>até 12x</small></button>` : ''}
       </div>
+      ${st.trocaCpf ? `<label>CPF (para a nota do pagamento)<input name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" value="${esc(st.cpf)}" maxlength="14"></label>` : ''}
       ${erroHtml()}
       <button class="ck-btn" data-seguir>Continuar · ${reais(t.valor)}</button>
       <button class="ck-link sub" data-nao>Agora não</button>
@@ -717,13 +718,19 @@ export async function abrirCheckout(op = {}) {
     caixa.querySelector('[data-nao]').onclick = () => fechar();
     caixa.querySelector('[data-seguir]').onclick = async (e) => {
       st.erro = ''; st.parcelas = 1;
+      const ic = caixa.querySelector('input[name=cpf]');
+      if (ic) { st.cpf = ic.value; if (!cpfValido(so(st.cpf))) return mostrarErro('Digite um CPF válido.'); }
       if (st.metodo === 'cartao') { st.passo = 'cartao'; desenhar(); return; }
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Gerando o Pix…';
       try {
         const r = await pagar({ metodo: 'pix' });
         evento('AddPaymentInfo', { payment_type: 'pix', content_name: 'anual', value: (r.valor || precoBase()) / 100, currency: 'BRL' });
         st.pagamento = r; st.passo = 'pix'; desenhar();
-      } catch (err) { b.disabled = false; b.textContent = `Continuar · ${reais(t.valor)}`; mostrarErro(err.message); }
+      } catch (err) {
+        // conta antiga sem CPF guardado: pede aqui mesmo, sem sair da troca
+        if (/CPF/i.test(err.message || '') && !st.trocaCpf) { st.trocaCpf = true; st.erro = err.message; desenhar(); return; }
+        b.disabled = false; b.textContent = `Continuar · ${reais(t.valor)}`; mostrarErro(err.message);
+      }
     };
   }
   // Mensal aprovado no cartão: oferece trocar pelo anual pagando só a diferença (upsell), no mesmo cartão
@@ -842,6 +849,8 @@ export async function abrirCheckout(op = {}) {
     return st.logado ? base : base + (st.soEmail ? '?bemvinda=1&email=' : '?email=') + encodeURIComponent(st.email);
   }
   function mostrarErro(msg) {
+    // troca no cartão de conta antiga sem CPF guardado: volta para a tela da troca, que agora pede o CPF
+    if (emTroca() && st.passo === 'cartao' && /CPF/i.test(msg || '') && !st.trocaCpf) { st.trocaCpf = true; st.erro = msg; st.passo = 'troca'; desenhar(); return; }
     st.erro = msg;
     let el = caixa.querySelector('.ck-erro');
     if (!el) {

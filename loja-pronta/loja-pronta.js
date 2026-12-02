@@ -286,9 +286,11 @@ async function telaPublicar(p) {
       <div>${CHECK_V}Você coloca os preços quando quiser</div>
     </div>
     <div class="planos" role="radiogroup" aria-label="Escolha o plano">
-      <button type="button" class="pl on" data-plano="mensal" role="radio" aria-checked="true"><span class="rd"></span><span class="tx"><small>Plano mensal</small><b>R$ 29,90</b></span><span class="lado">por mês<br>cancele quando quiser</span></button>
-      <button type="button" class="pl" data-plano="anual" role="radio" aria-checked="false"><span class="selo">53% OFF</span><span class="rd"></span><span class="tx"><small>Plano anual</small><b>R$ 167</b></span><span class="lado"><em>R$ 13,92 por mês</em>pago uma vez por 12 meses</span></button>
+      <button type="button" class="pl pl-anual" data-plano="anual" role="radio" aria-checked="false"><span class="selo">Mais escolhido</span><span class="rd"></span><span class="tx"><small>Plano anual</small><b>R$ 167<i>/ano</i></b><span class="ps">pago uma vez · equivale a R$ 13,92 por mês</span><span class="eco">Economize R$ 191,80 no ano</span></span></button>
+      <button type="button" class="pl on" data-plano="mensal" role="radio" aria-checked="true"><span class="rd"></span><span class="tx"><small>Plano mensal</small><b>R$ 29,90<i>/mês</i></b><span class="ps">cancele quando quiser</span></span></button>
     </div>
+    <p class="frase-anual">Uma reserva a mais já paga o ano inteiro.</p>
+    <div class="apoio"><img src="../icones/conversa-vermelho.png" alt=""><span><b>Suporte pelo WhatsApp para assinantes</b>A gente te ajuda a cadastrar seus kits e a configurar sua loja.</span></div>
     <form id="f" novalidate>
       <label class="rot" for="em">E-mail (vai ser o seu acesso ao app)</label>
       <input class="ent" id="em" type="email" inputmode="email" autocomplete="email" placeholder="seu@email.com" maxlength="200" value="${esc(emailSalvo)}">

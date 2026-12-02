@@ -1630,9 +1630,11 @@ const GRUPOS_MSG = [
   ['todas', 'Todas'], ['teste', 'Em teste'], ['ativas', 'Assinantes ativas'], ['mensal', 'Mensal'], ['anual', 'Anual'],
   ['pendente', 'Pagamento pendente'], ['acabou', 'Teste acabou sem assinar'],
 ];
+// a troca vai como link do app com ?anual=1 (o app reconhece e abre o popup da troca; quem não pode trocar não vê)
+const LINK_TROCA_ANUAL = 'https://app.pegueemonte.com/?anual=1';
 const DESTINOS_MSG = [
   ['', 'Sem botão'], ['tela:kits', 'Tela: Kits'], ['tela:agenda', 'Tela: Agenda'], ['tela:hoje', 'Tela: Início'], ['tela:mais', 'Tela: Mais'],
-  ['planos', 'Planos (assinar)'], ['video', 'Vídeo passo a passo'], ['zap', 'WhatsApp do suporte'], ['link', 'Um link (endereço)'],
+  ['planos', 'Planos (assinar)'], ['troca', 'Troca do mensal para o anual (paga só a diferença)'], ['video', 'Vídeo passo a passo'], ['zap', 'WhatsApp do suporte'], ['link', 'Um link (endereço)'],
 ];
 function publicoMensagem(f) {
   const crmPor = Object.fromEntries((estado.crm || []).map((p) => [p.email, p]));
@@ -1740,7 +1742,7 @@ async function abaMensagens(tela) {
     try {
       const r = await dados.adminCriarMensagem({
         titulo: f.titulo.trim(), texto: f.texto.trim(), imagem_url: f.imagem || null,
-        botao_texto: f.destino ? f.botao.trim() : null, botao_destino: f.destino === 'link' ? f.link.trim() : f.destino || null,
+        botao_texto: f.destino ? f.botao.trim() : null, botao_destino: f.destino === 'link' ? f.link.trim() : f.destino === 'troca' ? LINK_TROCA_ANUAL : f.destino || null,
         publico, dias: f.dias, enviar_em: f.quando === 'agendar' ? new Date(f.data).toISOString() : null,
       }, pessoas);
       estado.msgForm = null;

@@ -3,7 +3,7 @@
 // Abas: Hoje, Agenda, Kits, Mais
 // =====================================================================
 import * as dados from './dados.js?v=20261201a';
-import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261201a';
+import { abrirCheckout, planos as planosCheckout, linkCakto } from './checkout.js?v=20261202a';
 import { PERMITIR_CADASTRO, EMAIL_SUPORTE, WHATSAPP_SUPORTE, LINK_MENSAL, LINK_ANUAL, LINK_ANUAL_PROMO, DEMO_SITE, LINK_PLANOS, SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=20261121e';
 
 const { hojeISO, somaDias, cruza } = dados;
@@ -1627,7 +1627,7 @@ function montarApp() {
   setTimeout(mostrarNovidades, 600);
   setTimeout(comemorarReservaPeloLink, 1800);
   setTimeout(mostrarPromoDoTeste, 2400);
-  setTimeout(mostrarMensagensAdmin, 3200);
+  setTimeout(() => { mostrarMensagensAdmin().then((mostrou) => { if (!mostrou) mostrarTrocaAuto(); }).catch(() => {}); }, 3200);
 }
 
 // Quando a dona toca numa notificação: abre a reserva ou os planos.
@@ -2194,9 +2194,17 @@ async function mostrarMensagensAdmin() {
   let lista = [];
   try { lista = await dados.minhasMensagens(); } catch (e) { return; }
   const m = lista && lista[0];
-  if (!m || painelAberto) return;
-  dados.marcarMensagem(m.id, 'viu').catch(() => {});
+  if (!m || painelAberto) return false;
   const destino = String(m.botao_destino || '');
+  if (destino === 'troca' || /^https:\/\/app\.pegueemonte\.com\/\?anual=1$/.test(destino)) {
+    // só aparece para quem pode trocar (mensal em dia); para as outras a mensagem fica marcada como vista
+    const t = await carregarTroca();
+    if (!t || painelAberto) { if (!t) dados.marcarMensagem(m.id, 'viu').catch(() => {}); return false; }
+    dados.marcarMensagem(m.id, 'viu').catch(() => {});
+    popupTroca('mensagem', t, m);
+    return true;
+  }
+  dados.marcarMensagem(m.id, 'viu').catch(() => {});
   const ehLink = /^https?:\/\//i.test(destino);
   abrirPopup(`
     ${etiquetaPop('Recado da equipe')}
@@ -2218,6 +2226,72 @@ async function mostrarMensagensAdmin() {
       if (destino === 'video') abrirVideoTutorial();
     });
   }, m.imagem_url ? heroiFoto(m.imagem_url) : heroiIcone('sino'));
+  return true;
+}
+
+// ---------------------------------------------------------------------
+// Troca do mensal para o anual pagando só a diferença (checkout da Appmax no app).
+// Quem pode trocar quem diz é o servidor (mensal ativo na Appmax, pago nos últimos 31 dias);
+// o valor também vem de lá (anual - o que já pagou no mês). Ao pagar, o servidor
+// cancela a cobrança mensal no cartão e o anual vale 12 meses desde o último pagamento.
+// ---------------------------------------------------------------------
+async function carregarTroca() {
+  const a = estado.assinatura || {};
+  if (DEMO_SITE || dados.MODO_DEMO || estado.suporte || a.cortesia || a.status !== 'ativa' || a.plano !== 'mensal') return null;
+  await carregarCheckout();
+  const t = checkoutProprio() && estado.checkout && estado.checkout.troca;
+  return t && t.valor > 0 ? t : null;
+}
+const chaveTroca = () => `apm-troca-vista-${(estado.negocio && estado.negocio.id) || ''}`;
+function trocaJaVista() { try { return !!localStorage.getItem(chaveTroca()); } catch (e) { return true; } }
+function marcarTrocaVista() { try { localStorage.setItem(chaveTroca(), new Date().toISOString()); } catch (e) { /* segue */ } }
+function irParaTroca(origem) { abrirPagamento('anual', LINK_ANUAL, origem, true); }
+function popupTroca(origem, t, msg) {
+  marcarTrocaVista();
+  const nome = String((estado.assinatura && estado.assinatura.nome) || '').trim().split(/\s+/)[0];
+  const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const parc = (t.parcelas || []).length;
+  abrirPopup(`
+    <div class="pt-topo"><span class="pt-marca"><img src="icone-180.png" alt="">App Pegue e Monte</span><button type="button" class="pt-x" aria-label="Fechar">&times;</button></div>
+    <div class="pt-cx">
+      <span class="pt-eye">${nome ? `Oi, ${esc(nome)}! ` : ''}Só para assinantes</span>
+      <h2 class="pt-t">Fique 12 meses pagando só a <em>diferença.</em></h2>
+      <p class="pt-tx">Você já pagou ${reaisC(t.mensal_pago || 0)} deste mês. Com mais <b>${reaisC(t.valor)}</b> você troca para o anual: 12 meses contando do seu último pagamento${parc > 1 ? `, Pix ou até ${parc}x` : ''}.</p>
+      <div class="pt-ilu" aria-hidden="true">
+        <div class="pt-cal"><div class="pt-cal-t">${PIC('calendario')}Seu plano anual</div><div class="pt-meses">${meses.map((x) => `<span>${x}<br>✓</span>`).join('')}</div></div>
+        <div class="pt-chip c1">${PIC('etiqueta')}<span>${reaisC(t.valor)}<small>pagamento único</small></span></div>
+        <div class="pt-chip c2">${PIC('cartao')}<span>Sem cobrança<br>todo mês</span></div>
+      </div>
+    </div>
+    <button type="button" class="pt-sim" id="pt-sim">Trocar para o anual <span aria-hidden="true">→</span></button>
+    <button type="button" class="pt-nao" id="pt-nao">Agora não</button>`, (p) => {
+    p.classList.add('pop-troca');
+    p.parentElement.classList.add('sheet');
+    const sair = () => { if (msg) dados.marcarMensagem(msg.id, 'fechou').catch(() => {}); fecharPainel(); };
+    $('#pt-nao', p).onclick = sair;
+    $('.pt-x', p).onclick = sair;
+    $('#pt-sim', p).onclick = () => { if (msg) dados.marcarMensagem(msg.id, 'clicou').catch(() => {}); irParaTroca(origem); };
+  });
+}
+// Aparece sozinho uma vez, a partir do 2º dia depois do último pagamento do mensal
+async function mostrarTrocaAuto() {
+  if (painelAberto || trocaJaVista()) return;
+  const t = await carregarTroca();
+  if (!t || painelAberto) return;
+  const pago = new Date(t.vence); pago.setFullYear(pago.getFullYear() - 1);
+  if (!(Date.now() - pago.getTime() >= 864e5)) return;
+  popupTroca('troca_auto', t);
+}
+// Botão discreto na aba Mais, enquanto a troca valer
+function ligarTrocaMais(tela) {
+  const caixa = $('#troca-mais', tela);
+  if (!caixa) return;
+  carregarTroca().then((t) => {
+    if (!t || !caixa.isConnected) return;
+    caixa.innerHTML = `<button class="cartao clicavel troca-mais" id="troca-mais-bt"><span class="tm-ic">${PIC('etiqueta')}</span>
+      <span class="tm-tx"><b>Anual pagando só a diferença</b><span class="pequeno">${reaisC(t.valor)} e 12 meses sem cobrança todo mês</span></span><span class="tm-seta" aria-hidden="true">›</span></button>`;
+    $('#troca-mais-bt', caixa).onclick = () => irParaTroca('mais_troca');
+  }).catch(() => {});
 }
 
 function saudacao() { const h = new Date().getHours(); return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'; }
@@ -4968,6 +5042,7 @@ function abaMais(tela) {
     <h1>Mais</h1>
     ${cartaoAvisosLoja()}
     ${cartaoBF()}
+    <div id="troca-mais"></div>
     <button class="cartao clicavel perfil-topo" id="meus-dados">
       <span class="perfil-logo">${estado.negocio.logo_url ? `<img src="${esc(estado.negocio.logo_url)}" alt="">` : esc((estado.negocio.nome || '?').trim().charAt(0).toUpperCase())}</span>
       <span class="perfil-txt"><b>Editar dados</b><span class="perfil-nome">${esc(estado.negocio.nome)}</span><span class="pequeno">Logo, Instagram, recado do link, WhatsApp, Pix e dias de retirada</span></span>
@@ -5005,6 +5080,7 @@ function abaMais(tela) {
     ${DEMO_SITE ? '' : '<button class="btn perigo cheio" id="sair">Sair do app</button>'}`;
   const inst = $('#instalar', tela); if (inst) inst.onclick = instalarApp;
   ligarCronoBF(tela);
+  ligarTrocaMais(tela);
   ligarAvisosLoja(tela);
   const vv = $('#ver-video', tela); if (vv) vv.onclick = abrirVideoTutorial;
   const mc = $('#meu-contrato', tela); if (mc) mc.onclick = painelContrato;
